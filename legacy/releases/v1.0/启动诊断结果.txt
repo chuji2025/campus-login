@@ -1,0 +1,89 @@
+﻿校园网启动日志（诊断版 1.0.1）
+收集时间：2026-09-23 10:46:29 +08:00
+Windows 最近启动时间：2026-09-23 10:41:10 +08:00
+当前文件夹程序版本：1.0.1.0
+自启项是否指向本文件夹程序：True
+当前校园网程序进程数：0
+--- startup.previous.log ---
+没有此日志。
+--- startup.log ---
+2026-09-22T20:32:33.0715561+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 ProcessStarted
+2026-09-22T20:32:33.0755731+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 PrimaryInstance
+2026-09-22T20:32:33.3542304+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 ConfigurationLoaded
+2026-09-22T20:32:33.3557625+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 StartupEnabled
+2026-09-22T20:32:33.3632636+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 MessageLoopStarted
+2026-09-22T20:32:33.3644184+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 AutomaticLoginScheduled
+2026-09-22T20:32:33.3724183+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 AutomaticLoginStarted
+2026-09-22T20:32:33.3774370+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 FindingNetwork
+2026-09-22T20:32:33.4279361+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 NetworkSelected
+2026-09-22T20:32:33.4289364+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 ProbeStarted
+2026-09-22T20:32:33.5709493+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 ProbeOffline
+2026-09-22T20:32:33.5709493+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 AuthenticationStarted
+2026-09-22T20:32:33.6947588+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 AuthenticationResponse
+2026-09-22T20:32:33.6957657+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 VerificationWaiting
+2026-09-22T20:32:35.7105923+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 ProbeStarted
+2026-09-22T20:32:36.3488287+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 ProbeOnline
+2026-09-22T20:32:36.3508293+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 HotspotStarted
+2026-09-22T20:32:37.0736208+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 HotspotFailed
+2026-09-22T20:32:37.0746231+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 Result=Online
+2026-09-22T20:32:37.1263875+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 WindowRevealed
+2026-09-22T20:32:55.6555809+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 WindowClosing
+2026-09-22T20:32:55.6677055+08:00 Build=1.0.1-diagnostic Session=8e8a6be8 ProcessExited
+2026-09-22T23:14:25.8925296+08:00 Build=1.0.1-diagnostic Session=52a3c548 ProcessStarted
+2026-09-22T23:14:25.8955261+08:00 Build=1.0.1-diagnostic Session=52a3c548 PrimaryInstance
+2026-09-22T23:14:26.1654746+08:00 Build=1.0.1-diagnostic Session=52a3c548 ConfigurationLoaded
+2026-09-22T23:14:26.1669948+08:00 Build=1.0.1-diagnostic Session=52a3c548 StartupEnabled
+2026-09-22T23:14:26.1760069+08:00 Build=1.0.1-diagnostic Session=52a3c548 MessageLoopStarted
+2026-09-22T23:14:26.1770093+08:00 Build=1.0.1-diagnostic Session=52a3c548 AutomaticLoginScheduled
+2026-09-22T23:14:26.1887489+08:00 Build=1.0.1-diagnostic Session=52a3c548 AutomaticLoginStarted
+2026-09-22T23:14:26.1962566+08:00 Build=1.0.1-diagnostic Session=52a3c548 FindingNetwork
+2026-09-22T23:14:26.2534370+08:00 Build=1.0.1-diagnostic Session=52a3c548 NetworkSelected
+2026-09-22T23:14:26.2544372+08:00 Build=1.0.1-diagnostic Session=52a3c548 ProbeStarted
+2026-09-22T23:14:26.8309985+08:00 Build=1.0.1-diagnostic Session=52a3c548 ProbeOnline
+2026-09-22T23:14:26.8329996+08:00 Build=1.0.1-diagnostic Session=52a3c548 HotspotStarted
+2026-09-22T23:14:27.7379483+08:00 Build=1.0.1-diagnostic Session=52a3c548 HotspotFailed
+2026-09-22T23:14:27.7389485+08:00 Build=1.0.1-diagnostic Session=52a3c548 Result=Online
+2026-09-22T23:14:27.8150101+08:00 Build=1.0.1-diagnostic Session=52a3c548 WindowRevealed
+2026-09-22T23:14:34.4810299+08:00 Build=1.0.1-diagnostic Session=52a3c548 WindowClosing
+2026-09-22T23:14:34.4942783+08:00 Build=1.0.1-diagnostic Session=52a3c548 ProcessExited
+--- manual.previous.log ---
+没有此日志。
+--- manual.log ---
+2026-09-22T20:30:18.1647633+08:00 Build=1.0.1-diagnostic Session=63900444 ProcessStarted
+2026-09-22T20:30:18.1671648+08:00 Build=1.0.1-diagnostic Session=63900444 PrimaryInstance
+2026-09-22T20:30:18.4887274+08:00 Build=1.0.1-diagnostic Session=63900444 ConfigurationLoaded
+2026-09-22T20:30:18.4907205+08:00 Build=1.0.1-diagnostic Session=63900444 StartupEnabled
+2026-09-22T20:30:18.4981875+08:00 Build=1.0.1-diagnostic Session=63900444 MessageLoopStarted
+2026-09-22T20:30:33.6436746+08:00 Build=1.0.1-diagnostic Session=63900444 ManualLoginStarted
+2026-09-22T20:30:33.6567814+08:00 Build=1.0.1-diagnostic Session=63900444 FindingNetwork
+2026-09-22T20:30:33.7246069+08:00 Build=1.0.1-diagnostic Session=63900444 NetworkSelected
+2026-09-22T20:30:33.7256553+08:00 Build=1.0.1-diagnostic Session=63900444 ProbeStarted
+2026-09-22T20:30:34.3069414+08:00 Build=1.0.1-diagnostic Session=63900444 ProbeOnline
+2026-09-22T20:30:34.3089369+08:00 Build=1.0.1-diagnostic Session=63900444 HotspotStarted
+2026-09-22T20:30:34.9451662+08:00 Build=1.0.1-diagnostic Session=63900444 HotspotSucceeded
+2026-09-22T20:30:34.9456682+08:00 Build=1.0.1-diagnostic Session=63900444 Result=Online
+2026-09-22T20:30:36.3056414+08:00 Build=1.0.1-diagnostic Session=63900444 WindowClosing
+2026-09-22T20:30:36.3246032+08:00 Build=1.0.1-diagnostic Session=63900444 ProcessExited
+2026-09-22T20:51:33.1907545+08:00 Build=1.0.1-diagnostic Session=a2401b9c ProcessStarted
+2026-09-22T20:51:33.1953111+08:00 Build=1.0.1-diagnostic Session=a2401b9c PrimaryInstance
+2026-09-22T20:51:33.3227250+08:00 Build=1.0.1-diagnostic Session=a2401b9c ConfigurationLoaded
+2026-09-22T20:51:33.3247398+08:00 Build=1.0.1-diagnostic Session=a2401b9c StartupEnabled
+2026-09-22T20:51:33.3298189+08:00 Build=1.0.1-diagnostic Session=a2401b9c MessageLoopStarted
+2026-09-22T20:51:34.4123687+08:00 Build=1.0.1-diagnostic Session=a2401b9c ManualLoginStarted
+2026-09-22T20:51:34.4369022+08:00 Build=1.0.1-diagnostic Session=a2401b9c FindingNetwork
+2026-09-22T20:51:34.5014682+08:00 Build=1.0.1-diagnostic Session=a2401b9c NetworkSelected
+2026-09-22T20:51:34.5029631+08:00 Build=1.0.1-diagnostic Session=a2401b9c ProbeStarted
+2026-09-22T20:51:35.0940622+08:00 Build=1.0.1-diagnostic Session=a2401b9c ProbeOnline
+2026-09-22T20:51:35.0950611+08:00 Build=1.0.1-diagnostic Session=a2401b9c HotspotStarted
+2026-09-22T20:51:36.1789948+08:00 Build=1.0.1-diagnostic Session=a2401b9c HotspotSucceeded
+2026-09-22T20:51:36.1799950+08:00 Build=1.0.1-diagnostic Session=a2401b9c Result=Online
+2026-09-22T21:47:12.5484193+08:00 Build=1.0.1-diagnostic Session=a2401b9c WindowClosing
+2026-09-22T21:47:12.5660447+08:00 Build=1.0.1-diagnostic Session=a2401b9c ProcessExited
+2026-09-22T23:26:09.3150899+08:00 Build=1.0.1-diagnostic Session=96286494 ProcessStarted
+2026-09-22T23:26:09.3192704+08:00 Build=1.0.1-diagnostic Session=96286494 PrimaryInstance
+2026-09-22T23:26:09.5459041+08:00 Build=1.0.1-diagnostic Session=96286494 ConfigurationLoaded
+2026-09-22T23:26:09.5474121+08:00 Build=1.0.1-diagnostic Session=96286494 StartupEnabled
+2026-09-22T23:26:09.5554123+08:00 Build=1.0.1-diagnostic Session=96286494 MessageLoopStarted
+2026-09-22T23:26:14.7477283+08:00 Build=1.0.1-diagnostic Session=96286494 WindowClosing
+2026-09-22T23:26:14.7680325+08:00 Build=1.0.1-diagnostic Session=96286494 ProcessExited
+本工具没有读取账号配置，没有解密密码，也没有修改启动项或执行登录。

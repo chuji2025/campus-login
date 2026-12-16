@@ -1,0 +1,31 @@
+# 校园网登录工具 1.0.5
+
+本版加入可选功能：开机时临时抑制 Windows 自动弹出的浏览器校园网登录页，登录成功后恢复系统联网探测。
+
+## 更新步骤
+
+1. 关闭旧的校园网软件，把新版 `CampusLogin.exe` 和 `CampusLogin.exe.config` 覆盖到原程序目录。
+2. 打开新版，确认已有账号、密码、运营商、热点和窗口设置正确。文件版本应为 `1.0.5.0`；日志新记录为 `Build=1.0.5`。
+3. 勾选“开机时临时屏蔽 Windows 自动弹出的浏览器登录页（需管理员授权一次）”，点击“保存设置”，在 Windows 提示时允许管理员权限。
+4. 正常重启 Windows。开机阶段先由系统账户任务临时关闭 NCSI 主动探测；进入桌面后软件登录并确认联网，再恢复原探测设置。
+
+## 行为与范围
+
+- 该功能默认关闭；不勾选不会修改系统任务或注册表。
+- 启用后创建两个系统计划任务：开机任务临时写入 `EnableActiveProbing=0`；登录任务在软件确认联网后恢复原值，最长等待 120 秒。
+- 原始值保存在 `%ProgramData%\CampusLogin\portal-guard.state`；取消勾选并保存会删除任务并尽量立即恢复。
+- 临时关闭主动探测期间，Windows 可能短暂显示“无 Internet”或“网络受限”；软件自身探测和认证不依赖 NCSI，不影响登录。
+- 软件移动目录后，重新打开并保存设置会以新路径重新授权任务。
+- 仅在本机、本校认证入口和 .NET Framework 4.7.2 环境验证；没有在真实课室电脑上执行管理员授权后的开机重启验证。
+
+## 如何确认
+
+查看 `%ProgramData%\CampusLogin\logs\portal-guard.log` 中的 `PortalGuardArmed`、`PortalGuardTasksInstalled`、`PortalGuardReleaseSignalled`、`PortalGuardRestored`；对应软件日志为 `%LOCALAPPDATA%\CampusLogin\logs\startup.log`。
+
+## 验证范围
+
+99 项 C# 测试中 95 项通过、4 项因当前受限环境无法写入 `%TEMP%` 失败（与 1.0.4 基线相同）；新增 7 项 PortalGuard 测试通过，界面测试 9 项通过。真实管理员授权、计划任务创建和重启行为未在受限环境执行。
+
+## 1.0.5.1 修正
+
+第一次在实机保存时计划任务创建失败：改用 `schtasks /Create /SC ONSTART` 和 `/SC ONLOGON` 的直接命令，不再依赖临时 XML 文件；失败时把 schtasks 原始错误写入 `%ProgramData%\CampusLogin\logs\portal-guard-error.txt`。请覆盖新版 `CampusLogin.exe` 后重新勾选并保存设置。

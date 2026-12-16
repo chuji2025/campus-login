@@ -1,0 +1,6 @@
+# 副本来源说明
+
+- 源目录：`D:\Codex\Workspaces\2026-09-21\new-chat\work\campus-login`（只读，不修改）
+- 本副本：`D:\重要文件夹\DSH-Project\神奇的想法\campus-login`
+- 基线：源目录 1.0.4 未提交工作区（git 分支 `feat/campus-login`，HEAD `ad3e9b2`）
+- 排除项：`bin`、`artifacts`、`*.log`、`.git`

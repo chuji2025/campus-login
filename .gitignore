@@ -1,0 +1,6 @@
+bin/
+artifacts/
+.superpowers/
+*.user
+config.json
+*.log

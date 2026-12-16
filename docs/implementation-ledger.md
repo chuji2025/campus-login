@@ -1,0 +1,60 @@
+# SDD ledger — plan: outputs/校园网登录工具-搭建计划.md
+
+Spec: outputs/校园网登录工具-设计说明.md
+
+Ruling: Work in a new isolated repository under work/campus-login on feat/campus-login; no existing repository or branch exists to protect with a linked worktree. PowerShell and this persistent ledger replace POSIX workflow bookkeeping scripts. Product behavior is unchanged.
+
+Pre-flight: Tasks 1→2 share CampusProfile, LoginSettings, result and transport contracts; consistent.
+Pre-flight: Tasks 2→4 share coordinator and cancellation contract; consistent.
+Pre-flight: Tasks 3→4 share config and startup contracts; actual registry state must win over saved preference.
+Pre-flight: Tasks 2→5 share hotspot contract; use a typed HotspotResult rather than ambiguous success/failure strings, allowing the UI to show a hotspot failure without changing login success.
+Pre-flight: Tasks 1–5→6 share build entry and offline test runner; consistent.
+
+- [x] Task 1 protocol
+- [x] Task 2 network
+- [x] Task 3 configuration (real DPAPI integration remains environment-blocked)
+- [x] Task 4 UI
+- [x] Task 5 hotspot (hardware integration untested)
+- [x] Task 6 delivery (platform matrix limitations documented)
+
+Task 3 environment finding: process identity is codexsandboxoffline while the roaming folder resolves to the desktop user's profile. Real DPAPI tests failed with profile-not-loaded CryptographicException. Ruling: isolate platform encryption behind ICredentialProtector; use a clearly labelled test-only reversible adapter for config serialization tests; ship only DPAPI. Keep a separate platform integration test and report its failure in this sandbox. Cost: actual-user DPAPI is not validated here; no weaker production fallback.
+
+Ruling: Hotspot returns typed success and message, instead of a plain string in the plan; avoids interpreting translated text as control flow. Cost: internal interface differs from the plan.
+Task 1: complete — 12 protocol tests RED (NotImplementedException) → GREEN; account encoding and response classification verified.
+Task 2: complete — network tests RED 12/12 → GREEN; full suite 24/24. Bounded wait, route selection, retry and cancellation verified offline.
+Task 3: complete — 10 config tests RED → GREEN with explicit platform adapter; suite 34/34. RealUserDpapiRoundTrip separately FAILED due to sandbox user profile, retained as release limitation. Ruling: implement Task 5 before Task 4 so the final UI can be wired to a concrete hotspot service; no change to scope.
+Task 5: complete — hotspot adapter tests RED 4/4 → GREEN; suite 38/38. Actual WinRT hotspot hardware operation not exercised.
+Task 4: complete — UI tests RED 5/5 → GREEN; added regression tests for double dispose (RED→GREEN) and queued progress overwriting final failure (RED→GREEN). Hidden startup success/failure, duplicate clicks and rendered form verified. Local TCP integration verifies redirect, Retry-After, cancellation and stalled-body timeout. Full suite 52/52.
+Final review: fresh reviewer gpt-6-astra, range d05b9d7..ba44365; 3 Important, no Critical. Important findings accepted and fixed in one pass.
+Final: fixed outgoing-interface proof — DifferentOutgoingRouteIsRejected RED→GREEN; route guard checks actual destination interface before connection and after reading response.
+Final: fixed helper cleanup lifetime — ProcessCancellationDoesNotDependOnAsyncContinuation RED→GREEN; explicit synchronous cancellation ownership. Existing asynchronous cancellation test alone did not reproduce the race and was not claimed as its RED proof.
+Final: fixed hotspot uplink selection — SelectedCampusAdapterReachesHelper and HotspotReceivesVerifiedCampusAddress RED→GREEN.
+Final: Ruling: independently exercised second-process activation, found VB remoting path unreliable in this sandbox, replaced it with local named mutex/event per Windows user. Cost: implementation differs from planned VB application framework; real two-process regression now passes without local TCP IPC.
+Final: fixed real second-process behavior — SecondExecutableActivationExits RED→GREEN; final check confirms visible owned app window and graceful close. Process.MainWindowTitle heuristic was replaced by explicit owned-window enumeration after empty-title helper windows were observed.
+Final: minor (deferred): invalid-field errors do not auto-focus the specific input; visible status identifies the issue.
+Final: Ruling: reviewer declined platform certification — preserve all untested platform items in docs/validation.md; ship as initial validation build, not a claim of tested compatibility across machines. Cost: user must confirm actual campus and Windows-user integration.
+Final verification: full suite 58 passed, 0 failed; real DPAPI platform group remains separately failed in sandbox.
+Task 6: complete — portable ZIP verified (4 files), executable 53,248 bytes, AnyCPU CLR flags=1; source and checksums exported. All platform limits are documented. No actual-campus auth, real startup registration or hotspot activation was performed.
+Finish: new standalone local repository has no base branch or remote to merge/push. Preserve feat/campus-login and deliver files, as authorized by the plan; no external publication or worktree cleanup applies.
+
+2026-09-22 startup investigation (open): user reports no window and no internet after reboot; manual login has not yet been tried. Desktop executable hash matches the released binary. No matching recent Application error entry found; absence does not prove successful execution. Sandbox identity differs from the desktop user, and actual-user config/registry access is denied, so startup registration and saved credentials cannot be diagnosed here. Do not interpret failed reads as missing configuration.
+Added RealMessageLoopRunsHiddenStartupAndExits to exercise production-style Handle creation and Application.Run with fake network/config; passes, so the reported failure is not reproduced. Full suite: 59 passed, 0 failed; real DPAPI remains excluded and unverified in this environment. Product code and desktop installation have not been changed during investigation.
+Prepared outputs/校园网自启检查.zip: read-only startup/config metadata diagnostic for the user to run under their normal Windows account; never decrypts or reports account/password, never runs login or changes startup settings. Windows PowerShell 5 self-test: 9 rules passed; archive contains launcher and script. Await manual login result and sanitized diagnostic report before choosing a fix.
+
+2026-09-22 follow-up: user confirms manual login works. User-run report at 13:06:52 shows valid EXE/--startup registration, not disabled, readable config, saved startup true and encrypted password present. Report was collected after manual login; it does not establish reboot-time state. Root cause remains unresolved.
+Added 1.0.1 diagnostic instrumentation only: typed events for entry, single instance, configuration, UI loop, network wait/probe/auth, outcome and exit. Logs never receive raw credentials, URLs, server messages or exception messages; startup/manual history is separate and bounded; write failure does not abort login. Added read-only log collector and replacement guide. No changes to startup registration strategy, retry policy, or user's desktop installation.
+Verification: logger persistence/isolation/rotation RED (missing files) → GREEN; hidden startup failure evidence RED → GREEN. Full suite 64 passed, 0 failed, real-user DPAPI group excluded; collector Windows PowerShell 5 fixture self-test passes. Await reboot evidence from diagnostic build before claiming or selecting a fix.
+
+2026-09-22 1.0.2: user confirms automatic login now works, but the window remains. Supplied real-user report proves AutomaticLoginStarted → ProbeOnline → HotspotFailed → Result=Online → WindowRevealed. Root cause of remaining window: old exit policy also required optional hotspot success. User's desired successful-login exit takes precedence over that prior design condition. Changed only the success exit policy; preserve foreground/manual windows and failed/unverified-login visibility. Hotspot failure remains logged, and its own cause is not fixed or claimed fixed.
+Regression OptionalHotspotFailureDoesNotLeaveStartupWindowOpen: RED (real message loop failed to exit before timeout) → GREEN. Updated policy assertions retain unverified/manual behavior. Full suite: 65 passed, 0 failed; separate DPAPI platform test still excluded. Version 1.0.2.0; desktop executable/config not directly modified, deliver update ZIP for in-place replacement.
+
+2026-09-22 1.0.3 hotspot investigation: user confirms manual hotspot activation after boot succeeds. Read-only NCSI event 4042 shows selected campus interface changed Local→Internet at 20:32:38.299, after application probe success at 20:32:36.348 and hotspot failure at 20:32:37.073. Matched event GUID to the sole current campus adapter without publishing identifiers. This supports a readiness race; exact original WinRT error was discarded by old helper and remains unknown.
+Added same-adapter Windows connectivity gating before hotspot invocation. Only known transient readiness/network-limited/in-progress outcomes receive bounded, cancellable two-second polling; permanent policy/radio errors stop. Fixed enums and numeric HRESULT now survive helper/C# logging; arbitrary text is excluded. Added five C# regressions RED→GREEN and six PowerShell pure-function scenarios (readiness regression RED→GREEN) to all test command. Full result: 70 C# plus 6 PowerShell checks pass; actual user reboot/hardware not executed. No service, driver, policy, credential, startup registration or desktop installation changes made by tools. Version 1.0.3.0 for user validation.
+
+2026-10-10 1.0.4: recovered tool execution after runtime-file sharing violation investigation; normal sandbox identity still cannot read desktop-user application logs even after read permission granted. User copied logs to workspace. Current real-user logs remain Build1.0.1: startup today reaches ProbeOnline then HotspotFailed; manual reaches HotspotSucceeded. Four historical startup runs waited60sec then MissingNetwork; distinguish these failures from never entering the app. Original missing September23 morning entry remains unexplained.
+
+User now explicitly requests delayed startup hotspot. Added persistent 0–120sec preference, default30, used only after verified online in automatic flow with hotspot enabled. Manual flow unchanged; waiting cancellation prevents hotspot invocation; nullable stored field preserves legacy default and explicit zero. Added editable UI input. Eleven new regressions: 8 failed against old behavior and 3 existing exclusions passed, then11/11 pass. Full 92 C# +8PS pass; real DPAPI group not run. Source/hardware/user startup registration not exercised by tools.
+
+Completed earlier authorized startup-window choice: Silent(default)/OnLoginFailure/Always, actual manual reopening keeps window, duplicate startup does not signal foreground activation, unexpected silent startup errors do not show generic dialogs. Ten real message-loop/persistence/UI regressions plus duplicate-process test previously RED→GREEN. Helper now attempts matching campus preferred profile without connectivity-label gating; typed transient retry safeguards retained. Default layout rendered and inspected; docs rewritten for final1.0.4. No actual desktop installation overwritten. Review and packaging tracked with release artifacts.
+
+1.0.4 final verification: fresh Release/all build passed92 C# and8PS; collector fixture self-test passed under Windows PowerShell5. Read-only independent reviewer found no actionable Critical/Important/Minor findings; declined actual-user DPAPI, WinRT hardware, boot/campus integration and Windows platform matrix certification, all retained as limits in release docs. Binary/source ZIPs and SHA256 exported to outputs; user must install1.0.4 and save enabled startup to validate reboot. Preserve standalone local branch; no external publication or PR.
