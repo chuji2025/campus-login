@@ -18,7 +18,7 @@ namespace CampusLogin.Tests {
         [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr handle);
         [DllImport("user32.dll",CharSet=CharSet.Unicode)] private static extern int GetWindowText(IntPtr handle,StringBuilder text,int count);
         [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr handle,uint message,IntPtr wparam,IntPtr lparam);
-        private static IntPtr MainWindow(int pid){IntPtr found=IntPtr.Zero;EnumWindows((handle,state)=>{uint owner;GetWindowThreadProcessId(handle,out owner);if(owner==pid&&IsWindowVisible(handle)){var text=new StringBuilder(128);GetWindowText(handle,text,128);if(text.ToString()=="校园网登录")found=handle;}return true;},IntPtr.Zero);return found;}
+        private static IntPtr MainWindow(int pid){IntPtr found=IntPtr.Zero;EnumWindows((handle,state)=>{uint owner;GetWindowThreadProcessId(handle,out owner);if(owner==pid&&IsWindowVisible(handle)){var text=new StringBuilder(128);GetWindowText(handle,text,128);if(text.ToString()=="校园网登录 · CampusLogin")found=handle;}return true;},IntPtr.Zero);return found;}
         [Test("process")] public static void SecondExecutableActivationExits(){
             string exe=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"CampusLogin.exe");
             if(!File.Exists(exe))throw new Exception("Build Release before process smoke tests.");

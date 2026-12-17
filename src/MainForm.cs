@@ -28,12 +28,12 @@ namespace CampusLogin {
             this.log=log??ActivityLog.Disabled;
             this.store=store;registration=startup;this.coordinator=coordinator;this.automatic=automatic;manuallyRevealed=!automatic;
             portalGuard=new PortalGuardMarker(store.Directory);
-            Text="校园网登录"; Font=new Font("Microsoft YaHei UI",10F); BackColor=Color.FromArgb(246,248,252);
+            Text="校园网登录 · CampusLogin"; try {var icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);if(icon!=null)Icon=icon;} catch(Exception) { } Font=new Font("Microsoft YaHei UI",10F); BackColor=Color.FromArgb(246,248,252);
             AutoScaleDimensions=new SizeF(96F,96F); AutoScaleMode=AutoScaleMode.Dpi;
             ClientSize=new Size(510,710); MinimumSize=new Size(470,690); StartPosition=FormStartPosition.CenterScreen; MaximizeBox=false;
             var layout=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,Padding=new Padding(28,22,28,20),AutoScroll=true};
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-            var title=new Label{Text="校园网登录",Font=new Font(Font.FontFamily,21,FontStyle.Bold),AutoSize=true,Margin=new Padding(0,0,0,6),ForeColor=Color.FromArgb(25,36,60)};
+            var title=new Label{Text="校园网登录 · CampusLogin",Font=new Font(Font.FontFamily,21,FontStyle.Bold),AutoSize=true,Margin=new Padding(0,0,0,6),ForeColor=Color.FromArgb(25,36,60)};
             layout.Controls.Add(title); layout.Controls.Add(new Label{Text="设置一次，进入桌面后自动连接。",AutoSize=true,ForeColor=Color.FromArgb(100,112,132),Margin=new Padding(0,0,0,22)});
             inputs.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
             AddField("学号",student);

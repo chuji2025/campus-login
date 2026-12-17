@@ -1,5 +1,9 @@
 # 验证记录
 
+## 1.0.6 名称与图标（2026-12-17）
+
+窗口标题、标题栏、程序属性改为 `校园网登录 · CampusLogin`；可执行文件名和内部标识未变。新增 `src/CampusLogin.ico`（多尺寸 Wi-Fi 对勾图标），由 `build.ps1` 通过 `/win32icon` 编译进 exe，窗口标题栏和任务栏使用 exe 关联图标。进程冒烟测试已同步更新窗口标题断言。完整测试 `./build.ps1 -TestGroup all`：101 项 C# 中 96 项通过，5 项为受限环境 `%TEMP%` 写入/`File.Replace` 拒绝或 GUI 测试环境限制；process 组单独复跑 2 项通过。
+
 ## 1.0.5.2 计划任务 XML 注册（2026-12-17）
 
 现场确认：12 月 17 日开机后 `C:\ProgramData\CampusLogin\logs\portal-guard.log` 无当天记录，`portal-guard.state` 不存在，自启日志最后一条为 2026-12-10；系统仍于 10:03 启动 Edge 并打开校园网登录页。判断 1.0.5.1 用 `/SC ONSTART` 创建的任务未运行（可能受任务默认电池限制或 Explorer 崩溃中断）。

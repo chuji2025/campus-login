@@ -1,4 +1,7 @@
 using System.Reflection;
-[assembly: AssemblyVersion("1.0.5.2")]
-[assembly: AssemblyFileVersion("1.0.5.2")]
-[assembly: AssemblyInformationalVersion("1.0.5.2")]
+[assembly: AssemblyTitle("校园网登录 · CampusLogin")]
+[assembly: AssemblyProduct("校园网登录 · CampusLogin")]
+[assembly: AssemblyDescription("校园网自助登录与开机自动连接工具")]
+[assembly: AssemblyVersion("1.0.6")]
+[assembly: AssemblyFileVersion("1.0.6")]
+[assembly: AssemblyInformationalVersion("1.0.6")]

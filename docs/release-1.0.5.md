@@ -39,3 +39,8 @@
 3. 手动“保存并登录”确认联网后，如果恢复任务没有运行（登录后事件信号不存在），软件会尝试以管理员权限执行 `--portal-guard-restore-now`，避免 `EnableActiveProbing` 长期停留在 0。
 
 升级步骤：打开 `release-1.0.5.2\CampusLogin.exe`，重新勾选“进入 Windows 桌面后自动登录”和“开机时临时屏蔽 Windows 自动弹出的浏览器登录页”，点击“保存设置”并允许管理员权限。任务路径随新程序位置更新；保存完成后可查看 `%ProgramData%\CampusLogin\logs\portal-guard.log` 中的 `PortalGuardTasksInstalled`。
+
+## 1.0.6 名称与图标
+
+- 软件显示名称改为中英文结合：`校园网登录 · CampusLogin`，用于窗口标题、标题栏文字、程序属性说明与消息框标题；可执行文件名 `CampusLogin.exe`、命名空间、自启项、计划任务和数据目录保持不变，避免已装好的自启和计划任务失效。
+- 新增程序图标：蓝色圆角方块底 + 白色 Wi-Fi 弧线 + 白色对勾，表示“联网后登录成功”，包含 16/24/32/48/64/128/256 多尺寸；编译时嵌入 exe，并显示在窗口标题栏和任务栏。

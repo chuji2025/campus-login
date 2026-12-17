@@ -20,7 +20,7 @@ namespace CampusLogin {
                     log.Failure(ActivityEvent.UiUnhandledException,e.Exception);
                     if(startup&&(activeForm==null||activeForm.SuppressStartupDialogs)) {
                         if(activeForm!=null&&!activeForm.IsDisposed)activeForm.Close();else Application.Exit();
-                    } else MessageBox.Show("操作遇到问题，请重新打开软件。","校园网登录",MessageBoxButtons.OK,MessageBoxIcon.Information);
+                    } else MessageBox.Show("操作遇到问题，请重新打开软件。","校园网登录 · CampusLogin",MessageBoxButtons.OK,MessageBoxIcon.Information);
                 };
                 using(var instance=new SingleInstance()) {
                     if(!instance.IsPrimary){if(!startup){instance.Signal();log.Write(ActivityEvent.ExistingInstanceSignalled);}else log.Write(ActivityEvent.DuplicateStartupIgnored);return;}
@@ -35,7 +35,7 @@ namespace CampusLogin {
                         try {log.Write(ActivityEvent.MessageLoopStarted);Application.Run(form);} finally {registration.Unregister(null);}
                     }
                 }
-            } catch(Exception ex) {log.Failure(ActivityEvent.FatalException,ex);if(!startup||(activeForm!=null&&!activeForm.SuppressStartupDialogs))MessageBox.Show("软件未能启动，请检查 Windows 运行环境，或关闭已有实例后重试。","校园网登录",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+            } catch(Exception ex) {log.Failure(ActivityEvent.FatalException,ex);if(!startup||(activeForm!=null&&!activeForm.SuppressStartupDialogs))MessageBox.Show("软件未能启动，请检查 Windows 运行环境，或关闭已有实例后重试。","校园网登录 · CampusLogin",MessageBoxButtons.OK,MessageBoxIcon.Information);}
             finally {log.Write(ActivityEvent.ProcessExited);}
         }
     }

@@ -17,7 +17,10 @@ $hotspotScript = Join-Path $projectRoot 'src\Hotspot.ps1'
 if (Test-Path -LiteralPath $hotspotScript) { $options += '/resource:' + $hotspotScript + ',CampusLogin.Hotspot.ps1' }
 if ($Release -or -not $TestGroup -or $TestGroup -in @('all','process')) {
     $appExe = Join-Path $buildOutput 'CampusLogin.exe'
-    & $compiler @options /target:winexe /main:CampusLogin.Program ('/win32manifest:' + (Join-Path $projectRoot 'src\app.manifest')) ('/out:' + $appExe) @sources
+    $icon = Join-Path $projectRoot 'src\CampusLogin.ico'
+    $iconOption = @()
+    if (Test-Path -LiteralPath $icon) { $iconOption = @('/win32icon:' + $icon) }
+    & $compiler @options /target:winexe /main:CampusLogin.Program ('/win32manifest:' + (Join-Path $projectRoot 'src\app.manifest')) @iconOption ('/out:' + $appExe) @sources
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     Copy-Item -LiteralPath (Join-Path $projectRoot 'src\App.config') -Destination ($appExe + '.config') -Force
     if ($OutputDirectory) {

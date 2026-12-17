@@ -39,7 +39,7 @@ namespace CampusLogin {
                     if(File.Exists(previous))File.Delete(previous);
                     File.Move(path,previous);
                 }
-                string line=DateTimeOffset.Now.ToString("o",CultureInfo.InvariantCulture)+" Build=1.0.5.2 Session="+session+" "+entry+Environment.NewLine;
+                string line=DateTimeOffset.Now.ToString("o",CultureInfo.InvariantCulture)+" Build=1.0.6 Session="+session+" "+entry+Environment.NewLine;
                 File.AppendAllText(path,line,new UTF8Encoding(false));
             } } catch(Exception) { }
         }
