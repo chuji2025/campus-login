@@ -1,5 +1,9 @@
 # 验证记录
 
+## 1.0.6.1 计划任务 XML 修正（2026-12-17）
+
+实机错误 `任务 XML 包含格式不正确或超出范围的值。(1,412):LogonType:ServiceAccount`（见 `%ProgramData%\CampusLogin\logs\portal-guard-error.txt`）。按微软 Task Scheduler Schema 移除非法 `<LogonType>` 元素后：`portal-guard` 组 9 项全部通过；完整测试 `./build.ps1 -TestGroup all`：101 项中 100 项通过，1 项因当前会话 `SingleInstance` 命名事件访问被拒（环境限制）。真实管理员授权和计划任务创建需用户在桌面验证。
+
 ## 1.0.6 名称与图标（2026-12-17）
 
 窗口标题、标题栏、程序属性改为 `校园网登录 · CampusLogin`；可执行文件名和内部标识未变。新增 `src/CampusLogin.ico`（多尺寸 Wi-Fi 对勾图标），由 `build.ps1` 通过 `/win32icon` 编译进 exe，窗口标题栏和任务栏使用 exe 关联图标。进程冒烟测试已同步更新窗口标题断言。完整测试 `./build.ps1 -TestGroup all`：101 项 C# 中 96 项通过，5 项为受限环境 `%TEMP%` 写入/`File.Replace` 拒绝或 GUI 测试环境限制；process 组单独复跑 2 项通过。

@@ -179,7 +179,7 @@ namespace CampusLogin {
                 "<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">"+
                 "<RegistrationInfo><Description>"+XmlEscape(description)+"</Description></RegistrationInfo>"+
                 "<Triggers>"+trigger+"</Triggers>"+
-                "<Principals><Principal id=\"Author\"><UserId>S-1-5-18</UserId><LogonType>ServiceAccount</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>"+
+                "<Principals><Principal id=\"Author\"><UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel></Principal></Principals>"+
                 "<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><AllowHardTerminate>true</AllowHardTerminate><StartWhenAvailable>true</StartWhenAvailable><RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable><IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd><RestartOnIdle>false</RestartOnIdle></IdleSettings><AllowStartOnDemand>true</AllowStartOnDemand><Enabled>true</Enabled><Hidden>false</Hidden><RunOnlyIfIdle>false</RunOnlyIfIdle><WakeToRun>false</WakeToRun><ExecutionTimeLimit>"+timeLimit+"</ExecutionTimeLimit><Priority>7</Priority></Settings>"+
                 "<Actions Context=\"Author\"><Exec><Command>"+XmlEscape(executablePath)+"</Command><Arguments>"+XmlEscape(arguments)+"</Arguments></Exec></Actions>"+
                 "</Task>";

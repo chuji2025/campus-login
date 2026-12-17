@@ -63,7 +63,7 @@ namespace CampusLogin.Tests {
             string exe=Path.GetTempFileName();
             try {
                 string boot=PortalGuardTasks.BuildBootTask(exe),logon=PortalGuardTasks.BuildLogonTask(exe);
-                Check.True(boot.Contains("<BootTrigger>")&&boot.Contains("--portal-guard-arm"));Check.True(boot.Contains("S-1-5-18")&&boot.Contains("<LogonType>ServiceAccount</LogonType>"));
+                Check.True(boot.Contains("<BootTrigger>")&&boot.Contains("--portal-guard-arm"));Check.True(boot.Contains("S-1-5-18")&&!boot.Contains("<LogonType>"));
                 Check.True(logon.Contains("<LogonTrigger>")&&logon.Contains("--portal-guard-release"));
                 Check.True(boot.Contains("<Command>"+PortalGuardTasks.XmlEscape(exe)+"</Command>"));
                 var xml=new System.Xml.XmlDocument();xml.LoadXml(boot);xml.LoadXml(logon);

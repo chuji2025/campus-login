@@ -44,3 +44,10 @@
 
 - 软件显示名称改为中英文结合：`校园网登录 · CampusLogin`，用于窗口标题、标题栏文字、程序属性说明与消息框标题；可执行文件名 `CampusLogin.exe`、命名空间、自启项、计划任务和数据目录保持不变，避免已装好的自启和计划任务失效。
 - 新增程序图标：蓝色圆角方块底 + 白色 Wi-Fi 弧线 + 白色对勾，表示“联网后登录成功”，包含 16/24/32/48/64/128/256 多尺寸；编译时嵌入 exe，并显示在窗口标题栏和任务栏。
+
+## 1.0.6.1 计划任务 XML 修正
+
+- 1.0.6 在实机保存设置时报错 `任务 XML 包含格式不正确或超出范围的值。(1,412):LogonType:ServiceAccount`。
+- 根因：Task Scheduler Schema 的 `LogonType` 只允许 `S4U`、`Password`、`InteractiveToken`、`InteractiveTokenOrPassword`；SYSTEM 任务只需 `<UserId>S-1-5-18</UserId>`，不能写 `ServiceAccount`。
+- 修正：两个 PortalGuard 任务的 XML 去掉 `<LogonType>` 元素，保留 `UserId=S-1-5-18` 和 `RunLevel=HighestAvailable`；测试断言同步改为不得包含 `<LogonType>`。
+- 使用方式：打开 `release-1.0.6.1\CampusLogin.exe`，重新保存设置并允许管理员授权，任务即可创建成功。
