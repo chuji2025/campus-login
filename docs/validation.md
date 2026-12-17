@@ -2,7 +2,7 @@
 
 ## 1.0.6.1 计划任务 XML 修正（2026-12-17）
 
-实机错误 `任务 XML 包含格式不正确或超出范围的值。(1,412):LogonType:ServiceAccount`（见 `%ProgramData%\CampusLogin\logs\portal-guard-error.txt`）。按微软 Task Scheduler Schema 移除非法 `<LogonType>` 元素后：`portal-guard` 组 9 项全部通过；完整测试 `./build.ps1 -TestGroup all`：101 项中 100 项通过，1 项因当前会话 `SingleInstance` 命名事件访问被拒（环境限制）。真实管理员授权和计划任务创建需用户在桌面验证。
+实机错误 `任务 XML 包含格式不正确或超出范围的值。(1,412):LogonType:ServiceAccount`（见 `%ProgramData%\CampusLogin\logs\portal-guard-error.txt`）。按微软 Task Scheduler Schema 移除非法 `<LogonType>` 元素后：`portal-guard` 组 9 项全部通过；完整测试 `./build.ps1 -TestGroup all`：101 项中 100 项通过，1 项因当前会话 `SingleInstance` 命名事件访问被拒（环境限制）。用户于 2026-12-17 19:40 在桌面运行 1.0.6.1 保存设置成功，`%ProgramData%\CampusLogin\logs\portal-guard.log` 记录 `2026-12-17T19:40:54.4564822+08:00 Build=1.0.6.1 Session=7f5b6f2a ProcessStarted` / `PortalGuardTasksInstalled`，确认两个 SYSTEM 计划任务已创建。真实重启后的开机屏蔽与恢复仍待下次开机验证。
 
 ## 1.0.6 名称与图标（2026-12-17）
 

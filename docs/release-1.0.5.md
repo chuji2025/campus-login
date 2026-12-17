@@ -38,7 +38,7 @@
 2. 创建后立即用 `schtasks /Query` 校验任务存在；任何创建或校验失败都会写入 `%ProgramData%\CampusLogin\logs\portal-guard-error.txt` 并显示在界面提示中。
 3. 手动“保存并登录”确认联网后，如果恢复任务没有运行（登录后事件信号不存在），软件会尝试以管理员权限执行 `--portal-guard-restore-now`，避免 `EnableActiveProbing` 长期停留在 0。
 
-升级步骤：打开 `release-1.0.5.2\CampusLogin.exe`，重新勾选“进入 Windows 桌面后自动登录”和“开机时临时屏蔽 Windows 自动弹出的浏览器登录页”，点击“保存设置”并允许管理员权限。任务路径随新程序位置更新；保存完成后可查看 `%ProgramData%\CampusLogin\logs\portal-guard.log` 中的 `PortalGuardTasksInstalled`。
+升级步骤（历史）：打开当时的 `release-1.0.5.2\CampusLogin.exe`，重新勾选“进入 Windows 桌面后自动登录”和“开机时临时屏蔽 Windows 自动弹出的浏览器登录页”，点击“保存设置”并允许管理员权限。任务路径随新程序位置更新；保存完成后可查看 `%ProgramData%\CampusLogin\logs\portal-guard.log` 中的 `PortalGuardTasksInstalled`。
 
 ## 1.0.6 名称与图标
 
