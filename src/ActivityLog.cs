@@ -13,7 +13,7 @@ namespace CampusLogin {
         AutomaticExit, WindowRevealed, WindowClosing, UiUnhandledException, FatalException, HotspotWaiting, DuplicateStartupIgnored, HotspotDelayWaiting,
         PortalGuardArmed, PortalGuardRestored, PortalGuardArmFailed, PortalGuardRestoreFailed, PortalGuardServiceRestarted,
         PortalGuardServiceRestartFailed, PortalGuardReleaseSignalled, PortalGuardReleaseTimedOut, PortalGuardTasksInstalled,
-        PortalGuardTasksRemoved, PortalGuardInstallFailed, PortalGuardUninstallFailed
+        PortalGuardTasksRemoved, PortalGuardInstallFailed, PortalGuardUninstallFailed, PortalGuardFallbackRestore
     }
     public sealed class ActivityLog {
         public static readonly ActivityLog Disabled = new ActivityLog(null, false);
@@ -39,7 +39,7 @@ namespace CampusLogin {
                     if(File.Exists(previous))File.Delete(previous);
                     File.Move(path,previous);
                 }
-                string line=DateTimeOffset.Now.ToString("o",CultureInfo.InvariantCulture)+" Build=1.0.5.1 Session="+session+" "+entry+Environment.NewLine;
+                string line=DateTimeOffset.Now.ToString("o",CultureInfo.InvariantCulture)+" Build=1.0.5.2 Session="+session+" "+entry+Environment.NewLine;
                 File.AppendAllText(path,line,new UTF8Encoding(false));
             } } catch(Exception) { }
         }

@@ -69,14 +69,25 @@ namespace CampusLogin.Tests {
                 var xml=new System.Xml.XmlDocument();xml.LoadXml(boot);xml.LoadXml(logon);
             } finally {File.Delete(exe);}
         }
-        [Test("portal-guard")] public static void RegistrationArgumentsQuoteTheExecutableForSystemTasks(){
+        [Test("portal-guard")] public static void XmlRegistrationUsesXmlFlagAndForcesBatteryIndependentSettings(){
             string exe=Path.GetTempFileName();
             try {
-                string arm=PortalGuardTasks.BuildArmRegistrationArguments(exe),logon=PortalGuardTasks.BuildReleaseRegistrationArguments(exe);
-                Check.True(arm.Contains("/SC ONSTART /RU SYSTEM /RL HIGHEST"));
-                Check.True(logon.Contains("/SC ONLOGON /RU SYSTEM /RL HIGHEST"));
-                Check.True(arm.Contains("/TR \"\\\""+exe+"\\\" --portal-guard-arm\""));
-                Check.True(logon.Contains("/TR \"\\\""+exe+"\\\" --portal-guard-release\""));
+                string arm=PortalGuardTasks.BuildXmlRegistrationArguments(PortalGuardTasks.ArmTaskName,"C:\\temp\\arm.xml");
+                Check.True(arm.Contains("/Create /TN \"CampusLogin-PortalGuard-Arm\" /XML \"C:\\temp\\arm.xml\" /F"));
+                Check.True(!arm.Contains("/SC ONSTART")&&!arm.Contains("/SC ONLOGON"));
+                string boot=PortalGuardTasks.BuildBootTask(exe),logon=PortalGuardTasks.BuildLogonTask(exe);
+                Check.True(boot.Contains("<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>"));
+                Check.True(boot.Contains("<StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>"));
+                Check.True(boot.Contains("<StartWhenAvailable>true</StartWhenAvailable>"));
+                Check.True(logon.Contains("<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>"));
+                Check.True(logon.Contains("<StartWhenAvailable>true</StartWhenAvailable>"));
+            } finally {File.Delete(exe);}
+        }
+        [Test("portal-guard")] public static void XmlRegistrationRejectsUnsafeNamesAndPaths(){
+            string exe=Path.GetTempFileName();
+            try {
+                Check.Throws<ArgumentException>(()=>PortalGuardTasks.BuildXmlRegistrationArguments("bad\"name","C:\\x.xml"));
+                Check.Throws<ArgumentException>(()=>PortalGuardTasks.BuildXmlRegistrationArguments("name","\"bad.xml"));
             } finally {File.Delete(exe);}
         }
         [Test("portal-guard")] public static void SignalOnlyWorksWhenEventExists(){

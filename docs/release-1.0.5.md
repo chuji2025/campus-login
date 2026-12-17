@@ -29,3 +29,13 @@
 ## 1.0.5.1 修正
 
 第一次在实机保存时计划任务创建失败：改用 `schtasks /Create /SC ONSTART` 和 `/SC ONLOGON` 的直接命令，不再依赖临时 XML 文件；失败时把 schtasks 原始错误写入 `%ProgramData%\CampusLogin\logs\portal-guard-error.txt`。请覆盖新版 `CampusLogin.exe` 后重新勾选并保存设置。
+
+## 1.0.5.2 修正
+
+2026-12-17 开机后浏览器仍弹出登录页，`portal-guard.log` 没有当天记录，判断两个 SYSTEM 任务没有运行。修正如下：
+
+1. 计划任务改用 `schtasks /Create /TN … /XML … /F` 注册完整的任务 XML，显式设置 `DisallowStartIfOnBatteries=false`、`StopIfGoingOnBatteries=false`、`StartWhenAvailable=true`，避免默认“仅接通交流电时启动”在电池供电时跳过任务。
+2. 创建后立即用 `schtasks /Query` 校验任务存在；任何创建或校验失败都会写入 `%ProgramData%\CampusLogin\logs\portal-guard-error.txt` 并显示在界面提示中。
+3. 手动“保存并登录”确认联网后，如果恢复任务没有运行（登录后事件信号不存在），软件会尝试以管理员权限执行 `--portal-guard-restore-now`，避免 `EnableActiveProbing` 长期停留在 0。
+
+升级步骤：打开 `release-1.0.5.2\CampusLogin.exe`，重新勾选“进入 Windows 桌面后自动登录”和“开机时临时屏蔽 Windows 自动弹出的浏览器登录页”，点击“保存设置”并允许管理员权限。任务路径随新程序位置更新；保存完成后可查看 `%ProgramData%\CampusLogin\logs\portal-guard.log` 中的 `PortalGuardTasksInstalled`。

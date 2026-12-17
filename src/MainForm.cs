@@ -110,7 +110,10 @@ namespace CampusLogin {
                 var progress=new Progress<string>(message=>{if(busy&&operationId==currentOperation&&!closing&&!IsDisposed)SetStatus(message,false);});
                 var result=await coordinator.RunAsync(s,startup,progress,lifetime.Token);
                 log.Result(result.State);
-                if(result.State==LoginState.Online)PortalGuard.TrySignal(log);
+                if(result.State==LoginState.Online) {
+                    bool signalled=PortalGuard.TrySignal(log);
+                    if(!signalled&&!startup)TryRestoreLeftoverGuard();
+                }
                 if(closing)return;
                 SetStatus(result.Message+(result.Hotspot==null?"":"\n"+result.Hotspot.Message),result.State!=LoginState.Online);
                 if(startup)CompleteStartup(result);
@@ -119,6 +122,14 @@ namespace CampusLogin {
             finally {busy=false;if(!closing&&!IsDisposed)SetBusy(false);}
         }
         private void SetBusy(bool value){inputs.Enabled=!value;login.Enabled=!value;save.Enabled=!value;login.Text=value?"连接中…":"保存并登录";UseWaitCursor=value;}
+        private void TryRestoreLeftoverGuard() {
+            try {
+                var store=new PortalGuardStateStore(PortalGuardPaths.StateFile);
+                if(store.Read()==null)return;
+                log.Write(ActivityEvent.PortalGuardFallbackRestore);
+                PortalGuardLauncher.RestoreNow(log);
+            } catch(Exception) { }
+        }
         private void SetStatus(string message,bool error){status.Text=message;status.ForeColor=error?Color.FromArgb(163,65,51):Color.FromArgb(49,94,126);}
         private void ShowFailure(Exception ex){SetStatus(ex is ArgumentException||ex is ConfigurationException?ex.Message:"操作未完成，请检查软件目录与 Windows 用户权限后重试。",true);}
         public void Reveal(){if(closing)return;manuallyRevealed=true;automatic=false;ShowInTaskbar=true;Show();ShowWindow(Handle,9);if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;Activate();log.Write(ActivityEvent.WindowRevealed);}

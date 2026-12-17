@@ -159,18 +159,10 @@ namespace CampusLogin {
     public static class PortalGuardTasks {
         public const string ArmTaskName="CampusLogin-PortalGuard-Arm";
         public const string ReleaseTaskName="CampusLogin-PortalGuard-Release";
-        public static string BuildArmRegistrationArguments(string executablePath) {
-            ValidateExecutablePath(executablePath);
-            return BuildCreateArguments(ArmTaskName,"ONSTART",executablePath,"--portal-guard-arm");
-        }
-        public static string BuildReleaseRegistrationArguments(string executablePath) {
-            ValidateExecutablePath(executablePath);
-            return BuildCreateArguments(ReleaseTaskName,"ONLOGON",executablePath,"--portal-guard-release");
-        }
-        private static string BuildCreateArguments(string taskName,string schedule,string executablePath,string mode) {
-            string commandLine="\""+executablePath+"\" "+mode;
-            string escaped=commandLine.Replace("\"","\\\"");
-            return "/Create /TN \""+taskName+"\" /SC "+schedule+" /RU SYSTEM /RL HIGHEST /TR \""+escaped+"\" /F";
+        public static string BuildXmlRegistrationArguments(string taskName,string xmlPath) {
+            if(string.IsNullOrEmpty(taskName)||taskName.IndexOfAny(new[]{'"','\r','\n'})>=0)throw new ArgumentException("任务名称无效。");
+            if(string.IsNullOrEmpty(xmlPath)||xmlPath.IndexOfAny(new[]{'"','\r','\n'})>=0)throw new ArgumentException("任务 XML 路径无效。");
+            return "/Create /TN \""+taskName+"\" /XML \""+xmlPath+"\" /F";
         }
         public static string BuildBootTask(string executablePath) {
             ValidateExecutablePath(executablePath);
@@ -188,7 +180,7 @@ namespace CampusLogin {
                 "<RegistrationInfo><Description>"+XmlEscape(description)+"</Description></RegistrationInfo>"+
                 "<Triggers>"+trigger+"</Triggers>"+
                 "<Principals><Principal id=\"Author\"><UserId>S-1-5-18</UserId><LogonType>ServiceAccount</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>"+
-                "<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><AllowHardTerminate>true</AllowHardTerminate><StartWhenAvailable>false</StartWhenAvailable><RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable><IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd><RestartOnIdle>false</RestartOnIdle></IdleSettings><AllowStartOnDemand>true</AllowStartOnDemand><Enabled>true</Enabled><Hidden>false</Hidden><RunOnlyIfIdle>false</RunOnlyIfIdle><WakeToRun>false</WakeToRun><ExecutionTimeLimit>"+timeLimit+"</ExecutionTimeLimit><Priority>7</Priority></Settings>"+
+                "<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><AllowHardTerminate>true</AllowHardTerminate><StartWhenAvailable>true</StartWhenAvailable><RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable><IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd><RestartOnIdle>false</RestartOnIdle></IdleSettings><AllowStartOnDemand>true</AllowStartOnDemand><Enabled>true</Enabled><Hidden>false</Hidden><RunOnlyIfIdle>false</RunOnlyIfIdle><WakeToRun>false</WakeToRun><ExecutionTimeLimit>"+timeLimit+"</ExecutionTimeLimit><Priority>7</Priority></Settings>"+
                 "<Actions Context=\"Author\"><Exec><Command>"+XmlEscape(executablePath)+"</Command><Arguments>"+XmlEscape(arguments)+"</Arguments></Exec></Actions>"+
                 "</Task>";
         }
@@ -204,16 +196,20 @@ namespace CampusLogin {
     public static class PortalGuardInstaller {
         public static bool Install(string executablePath,ActivityLog log) {
             log=log??ActivityLog.Disabled;
+            string armXmlFile=null,releaseXmlFile=null;
             try {
                 PortalGuardTasks.ValidateExecutablePath(executablePath);
                 string armError,releaseError;
-                string armArguments=PortalGuardTasks.BuildArmRegistrationArguments(executablePath);
-                string releaseArguments=PortalGuardTasks.BuildReleaseRegistrationArguments(executablePath);
-                if(!CreateTask(armArguments,out armError)) { WriteDiagnostic("arm",armError);throw new PortalGuardInstallException("无法创建开机抑制任务："+armError); }
-                if(!CreateTask(releaseArguments,out releaseError)) { DeleteTaskIfPresent(PortalGuardTasks.ArmTaskName); WriteDiagnostic("release",releaseError);throw new PortalGuardInstallException("无法创建登录恢复任务："+releaseError); }
+                armXmlFile=WriteXmlFile("arm",PortalGuardTasks.BuildBootTask(executablePath));
+                releaseXmlFile=WriteXmlFile("release",PortalGuardTasks.BuildLogonTask(executablePath));
+                if(!CreateTask(PortalGuardTasks.BuildXmlRegistrationArguments(PortalGuardTasks.ArmTaskName,armXmlFile),out armError)) { PortalGuardDiagnostics.Write("arm",armError);throw new PortalGuardInstallException("无法创建开机抑制任务："+armError); }
+                if(!VerifyTask(PortalGuardTasks.ArmTaskName,out armError)) { PortalGuardDiagnostics.Write("arm-verify",armError);throw new PortalGuardInstallException("开机抑制任务创建后校验失败："+armError); }
+                if(!CreateTask(PortalGuardTasks.BuildXmlRegistrationArguments(PortalGuardTasks.ReleaseTaskName,releaseXmlFile),out releaseError)) { DeleteTaskIfPresent(PortalGuardTasks.ArmTaskName); PortalGuardDiagnostics.Write("release",releaseError);throw new PortalGuardInstallException("无法创建登录恢复任务："+releaseError); }
+                if(!VerifyTask(PortalGuardTasks.ReleaseTaskName,out releaseError)) { DeleteTaskIfPresent(PortalGuardTasks.ArmTaskName); DeleteTaskIfPresent(PortalGuardTasks.ReleaseTaskName); PortalGuardDiagnostics.Write("release-verify",releaseError);throw new PortalGuardInstallException("登录恢复任务创建后校验失败："+releaseError); }
                 log.Write(ActivityEvent.PortalGuardTasksInstalled);
                 return true;
-            } catch(Exception ex) { log.Failure(ActivityEvent.PortalGuardInstallFailed,ex); return false; }
+            } catch(Exception ex) { log.Failure(ActivityEvent.PortalGuardInstallFailed,ex); PortalGuardDiagnostics.Write("install",ex.GetType().Name+": "+ex.Message); return false; }
+            finally { DeleteXmlFile(armXmlFile); DeleteXmlFile(releaseXmlFile); }
         }
         public static bool Uninstall(ActivityLog log) {
             log=log??ActivityLog.Disabled;
@@ -224,13 +220,22 @@ namespace CampusLogin {
                 bool restored=PortalGuard.Restore(new ActiveProbingRegistry(),new PortalGuardStateStore(PortalGuardPaths.StateFile),new PortalGuardServices(),log);
                 if(ok)log.Write(ActivityEvent.PortalGuardTasksRemoved);
                 return ok&&restored;
-            } catch(Exception ex) { log.Failure(ActivityEvent.PortalGuardUninstallFailed,ex); return false; }
+            } catch(Exception ex) { log.Failure(ActivityEvent.PortalGuardUninstallFailed,ex); PortalGuardDiagnostics.Write("uninstall",ex.GetType().Name+": "+ex.Message); return false; }
         }
-        private static void WriteDiagnostic(string stage,string detail) {
-            try {
-                Directory.CreateDirectory(PortalGuardPaths.LogDirectory);
-                File.WriteAllText(Path.Combine(PortalGuardPaths.LogDirectory,"portal-guard-error.txt"),DateTimeOffset.Now.ToString("o",CultureInfo.InvariantCulture)+" "+stage+": "+detail,new UTF8Encoding(false));
-            } catch(Exception) { }
+        private static string WriteXmlFile(string stage,string content) {
+            string path=Path.Combine(Path.GetTempPath(),"campuslogin-guard-"+stage+"-"+Guid.NewGuid().ToString("N")+".xml");
+            File.WriteAllText(path,content,Encoding.Unicode);
+            return path;
+        }
+        private static void DeleteXmlFile(string path) {
+            if(string.IsNullOrEmpty(path))return;
+            try { if(File.Exists(path))File.Delete(path); } catch(Exception) { }
+        }
+        private static bool VerifyTask(string taskName,out string error) {
+            error="";
+            if(RunSchtasks("/Query /TN \""+taskName+"\" /FO LIST",out error))return true;
+            if(string.IsNullOrEmpty(error))error="任务计划程序中未找到已创建的任务。";
+            return false;
         }
         private static bool CreateTask(string arguments,out string error) {
             error="";
@@ -258,11 +263,20 @@ namespace CampusLogin {
             } catch(Exception ex) { error=ex.GetType().Name+": "+ex.Message; return false; }
         }
     }
+    public static class PortalGuardDiagnostics {
+        public static void Write(string stage,string detail) {
+            try {
+                Directory.CreateDirectory(PortalGuardPaths.LogDirectory);
+                File.WriteAllText(Path.Combine(PortalGuardPaths.LogDirectory,"portal-guard-error.txt"),DateTimeOffset.Now.ToString("o",CultureInfo.InvariantCulture)+" "+stage+": "+detail,new UTF8Encoding(false));
+            } catch(Exception) { }
+        }
+    }
     public static class PortalGuardLauncher {
         public static bool Install(string executablePath,ActivityLog log) {
             return Run(executablePath,"--portal-guard-install \""+executablePath+"\"",log);
         }
         public static bool Uninstall(string executablePath,ActivityLog log){return Run(executablePath,"--portal-guard-uninstall",log);}
+        internal static bool RestoreNow(ActivityLog log){return Run(System.Windows.Forms.Application.ExecutablePath,"--portal-guard-restore-now",log);}
         private static bool Run(string executablePath,string arguments,ActivityLog log) {
             log=log??ActivityLog.Disabled;
             try {
@@ -283,6 +297,7 @@ namespace CampusLogin {
             if(Has(args,"--portal-guard-release")){Environment.ExitCode=RunRelease();return true;}
             if(Has(args,"--portal-guard-install")){Environment.ExitCode=RunInstall(args);return true;}
             if(Has(args,"--portal-guard-uninstall")){Environment.ExitCode=RunUninstall();return true;}
+            if(Has(args,"--portal-guard-restore-now")){Environment.ExitCode=RunRestoreNow();return true;}
             return false;
         }
         private static bool Has(string[] args,string value){return Array.IndexOf(args,value)>=0;}
@@ -294,7 +309,7 @@ namespace CampusLogin {
                 WithMutex(delegate{
                     code=PortalGuard.Arm(new ActiveProbingRegistry(),new PortalGuardStateStore(PortalGuardPaths.StateFile),new PortalGuardServices(),log)?0:1;
                 });
-            } catch(Exception ex) { log.Failure(ActivityEvent.PortalGuardArmFailed,ex);code=1; }
+            } catch(Exception ex) { log.Failure(ActivityEvent.PortalGuardArmFailed,ex); PortalGuardDiagnostics.Write("arm-run",ex.GetType().Name+": "+ex.Message); code=1; }
             finally { log.Write(ActivityEvent.ProcessExited); }
             return code;
         }
@@ -310,7 +325,7 @@ namespace CampusLogin {
                 WithMutex(delegate{
                     code=PortalGuard.Restore(new ActiveProbingRegistry(),store,new PortalGuardServices(),log)?0:1;
                 });
-            } catch(Exception ex) { log.Failure(ActivityEvent.PortalGuardRestoreFailed,ex);code=1; }
+            } catch(Exception ex) { log.Failure(ActivityEvent.PortalGuardRestoreFailed,ex); PortalGuardDiagnostics.Write("release-run",ex.GetType().Name+": "+ex.Message); code=1; }
             finally { log.Write(ActivityEvent.ProcessExited); }
             return code;
         }
@@ -321,7 +336,7 @@ namespace CampusLogin {
                 int index=Array.IndexOf(args,"--portal-guard-install");
                 string executable=index+1<args.Length?args[index+1]:null;
                 code=PortalGuardInstaller.Install(executable,log)?0:1;
-            } catch(Exception ex) { log.Failure(ActivityEvent.PortalGuardInstallFailed,ex);code=1; }
+            } catch(Exception ex) { log.Failure(ActivityEvent.PortalGuardInstallFailed,ex); PortalGuardDiagnostics.Write("install-run",ex.GetType().Name+": "+ex.Message); code=1; }
             finally { log.Write(ActivityEvent.ProcessExited); }
             return code;
         }
@@ -330,7 +345,18 @@ namespace CampusLogin {
             try {
                 log.Write(ActivityEvent.ProcessStarted);
                 code=PortalGuardInstaller.Uninstall(log)?0:1;
-            } catch(Exception ex) { log.Failure(ActivityEvent.PortalGuardUninstallFailed,ex);code=1; }
+            } catch(Exception ex) { log.Failure(ActivityEvent.PortalGuardUninstallFailed,ex); PortalGuardDiagnostics.Write("uninstall-run",ex.GetType().Name+": "+ex.Message); code=1; }
+            finally { log.Write(ActivityEvent.ProcessExited); }
+            return code;
+        }
+        private static int RunRestoreNow() {
+            ActivityLog log=GuardLog();int code=1;
+            try {
+                log.Write(ActivityEvent.ProcessStarted);
+                WithMutex(delegate{
+                    code=PortalGuard.Restore(new ActiveProbingRegistry(),new PortalGuardStateStore(PortalGuardPaths.StateFile),new PortalGuardServices(),log)?0:1;
+                });
+            } catch(Exception ex) { log.Failure(ActivityEvent.PortalGuardRestoreFailed,ex); PortalGuardDiagnostics.Write("restore-now",ex.GetType().Name+": "+ex.Message); code=1; }
             finally { log.Write(ActivityEvent.ProcessExited); }
             return code;
         }

@@ -1,5 +1,11 @@
 # 验证记录
 
+## 1.0.5.2 计划任务 XML 注册（2026-12-17）
+
+现场确认：12 月 17 日开机后 `C:\ProgramData\CampusLogin\logs\portal-guard.log` 无当天记录，`portal-guard.state` 不存在，自启日志最后一条为 2026-12-10；系统仍于 10:03 启动 Edge 并打开校园网登录页。判断 1.0.5.1 用 `/SC ONSTART` 创建的任务未运行（可能受任务默认电池限制或 Explorer 崩溃中断）。
+
+本版把任务注册改为临时 UTF-16 XML 文件 + `schtasks /Create /XML /F`，XML 显式关闭电池限制、开启 `StartWhenAvailable`；创建后执行 `/Query` 校验；失败写入 `portal-guard-error.txt`；手动登录成功且释放信号不存在时尝试 `--portal-guard-restore-now` 兜底恢复。完整测试 `./build.ps1 -TestGroup all`：101 项 C# 中 97 项通过，4 项仍为受限环境 `%TEMP%` 的 `File.Replace` 访问拒绝（与 1.0.4 基线一致）；PortalGuard 组 10 项全部通过；8 项 PowerShell 函数检查通过。真实管理员授权、计划任务创建和重启验证仍需用户在正常桌面执行。
+
 ## 1.0.5 开机浏览器登录页屏蔽（2026-12-16）
 
 本版新增可选的 PortalGuard：开机 SYSTEM 计划任务备份并临时把 NCSI `EnableActiveProbing` 置 0，用户登录后由 SYSTEM 任务等待 CampusLogin 联网信号（最长 120 秒）再恢复原值；用户界面勾选项需要一次性 UAC 授权创建任务。
