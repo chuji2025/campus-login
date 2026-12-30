@@ -6,6 +6,7 @@ using System.Threading;
 namespace CampusLogin {
     internal static class Program {
         [STAThread] public static void Main(string[] args) {
+            if(PowerEthernetCheckCli.TryRun(args))return;
             if(PortalGuardCli.TryRun(args))return;
             ActivityLog log=ActivityLog.Disabled;
             bool startup=args.Contains("--startup");MainForm activeForm=null;

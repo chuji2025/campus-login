@@ -1,4 +1,11 @@
-using System; using System.Diagnostics; using System.Drawing; using System.IO; using System.Threading; using System.Threading.Tasks; using System.Windows.Forms; using System.Security;
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using System.Security;
 using System.Runtime.InteropServices;
 namespace CampusLogin {
     public sealed class MainForm:Form {
@@ -23,21 +30,21 @@ namespace CampusLogin {
         private readonly Button save=new Button{Name="save",Text="保存设置",AutoSize=true};
         private readonly TableLayoutPanel inputs=new TableLayoutPanel{ColumnCount=1,AutoSize=true,Dock=DockStyle.Top};
         private readonly IConnectionStateSource connectionState;
-        private readonly PowerEthernetPolicy autoConnectPolicy;
-        private readonly System.Windows.Forms.Timer autoConnectTimer;
-        private readonly Func<long> autoClock;
-        private CancellationTokenSource autoConnectAttempt;
-        private bool automatic,scheduled,manuallyRevealed,busy,closing,resourcesDisposed,autoConnectRunning,autoConnectWatching;
-        private int lastAutoCondition=-1;
-        private long lastAutoTick;
+        private readonly PowerEthernetTaskRegistration powerEthernetTasks;
+        private readonly IPowerEthernetTaskPresenter taskPresenter;
+        private readonly Func<long> startupClock;
+        private readonly PowerEthernetStartupDelay startupDelay;
+        private bool automatic,scheduled,manuallyRevealed,busy,closing,resourcesDisposed;
         private int operationId;
         private LoginSettings loaded;
-        public MainForm(ConfigurationStore store,StartupRegistration startup,LoginCoordinator coordinator,bool automatic,ActivityLog log=null,IConnectionStateSource connectionState=null,PowerEthernetPolicy powerEthernetPolicy=null,Func<long> autoClock=null) {
+        public MainForm(ConfigurationStore store,StartupRegistration startup,LoginCoordinator coordinator,bool automatic,ActivityLog log=null,IConnectionStateSource connectionState=null,IPowerEthernetTaskService powerEthernetTaskService=null,IPowerEthernetTaskPresenter taskPresenter=null,Func<long> startupClock=null,PowerEthernetStartupDelay startupDelay=null) {
             this.log=log??ActivityLog.Disabled;
             this.store=store;registration=startup;this.coordinator=coordinator;this.automatic=automatic;manuallyRevealed=!automatic;
             this.connectionState=connectionState??new WindowsConnectionStateSource();
-            autoConnectPolicy=powerEthernetPolicy??new PowerEthernetPolicy();
-            this.autoClock=autoClock??ClockNow;
+            powerEthernetTasks=new PowerEthernetTaskRegistration(store.Directory,powerEthernetTaskService??new WindowsPowerEthernetTaskService());
+            this.taskPresenter=taskPresenter??new MessageBoxPowerEthernetTaskPresenter();
+            this.startupClock=startupClock??ClockNow;
+            this.startupDelay=startupDelay??new PowerEthernetStartupDelay(PowerEthernetEventPolicy.DefaultStabilityMilliseconds);
             portalGuard=new PortalGuardMarker(store.Directory);
             Text="校园网登录 · CampusLogin"; try {var icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);if(icon!=null)Icon=icon;} catch(Exception) { } Font=new Font("Microsoft YaHei UI",10F); BackColor=Color.FromArgb(246,248,252);
             AutoScaleDimensions=new SizeF(96F,96F); AutoScaleMode=AutoScaleMode.Dpi;
@@ -68,8 +75,13 @@ namespace CampusLogin {
             Controls.Add(layout);AcceptButton=login;
             student.Leave+=(s,e)=>NormalizeAccountQuietly();
             login.Click+=async(s,e)=>await RunLoginAsync(false);
-            save.Click+=(s,e)=> {try {var saved=SaveSettings();autoConnectPolicy.Reset();lastAutoCondition=-1;SyncAutoMonitor(saved);SetStatus("设置已保存。"+(autoStart.Checked?"进入桌面后将自动登录。":"开机自动登录已关闭。"),false);}catch(Exception ex){ShowFailure(ex);}};
-            FormClosing+=(s,e)=>{this.log.Write(ActivityEvent.WindowClosing);closing=true;lifetime.Cancel();CancelAutoConnectAttempt();if(autoConnectWatching)this.log.Write(ActivityEvent.PowerEthernetWatcherStopped);if(autoConnectTimer!=null)autoConnectTimer.Stop();};
+            save.Click+=(s,e)=> {
+                try {
+                    var saved=SaveSettings();
+                    SetStatus("设置已保存。"+(autoStart.Checked?"进入桌面后将自动登录。":"开机自动登录已关闭。"),false);
+                } catch(Exception ex) {ShowFailure(ex);}
+            };
+            FormClosing+=(s,e)=>{this.log.Write(ActivityEvent.WindowClosing);closing=true;lifetime.Cancel();};
             try {
                 loaded=store.Load();
                 this.log.Write(loaded==null?ActivityEvent.ConfigurationMissing:ActivityEvent.ConfigurationLoaded);
@@ -80,7 +92,6 @@ namespace CampusLogin {
                 this.log.Write(autoStart.Checked?ActivityEvent.StartupEnabled:ActivityEvent.StartupDisabled);
                 if(loaded!=null)SetStatus("设置已载入，可以登录。",false);
             } catch(Exception ex) {this.log.Failure(ActivityEvent.ConfigurationFailed,ex);loaded=null;ShowFailure(ex);}
-                autoConnectTimer=new System.Windows.Forms.Timer{Interval=1000};autoConnectTimer.Tick+=(s,e)=>AutoConnectTick();
         }
         private void AddField(string label,Control control) {
             inputs.Controls.Add(new Label{Text=label,AutoSize=true,Margin=new Padding(0,0,0,6),ForeColor=Color.FromArgb(49,62,84)});
@@ -91,17 +102,46 @@ namespace CampusLogin {
                 base.SetVisibleCore(loaded!=null&&loaded.WindowMode==StartupWindowMode.Always);
                 if(!scheduled) {
                     scheduled=true;log.Write(ActivityEvent.AutomaticLoginScheduled);
-                    if(loaded!=null&&loaded.AutoConnectOnPowerAndEthernet)StartAutoMonitor();
                     if(!IsHandleCreated)CreateHandle();
-                    BeginInvoke(new Action(async()=>{
-                        if(loaded!=null&&loaded.AutoConnectOnPowerAndEthernet)return;
-                        await RunLoginAsync(true);
-                    }));
+                    BeginInvoke(new Action(async()=>await RunStartupAutomaticAsync()));
                 }
                 return;
             }
-            if(value&&loaded!=null&&loaded.AutoConnectOnPowerAndEthernet) {base.SetVisibleCore(value);StartAutoMonitor();return;}
             base.SetVisibleCore(value);
+        }
+        private async Task RunStartupAutomaticAsync() {
+            if(closing)return;
+            if(loaded==null||!loaded.AutoConnectOnPowerAndEthernet) {await RunLoginAsync(true);return;}
+            bool power=false,ethernet=false;
+            try {power=connectionState.IsPowerConnected();ethernet=connectionState.IsWiredEthernetConnected();} catch(Exception) { }
+            log.PowerEthernet(power,ethernet);
+            if(!(power&&ethernet)) {log.Write(ActivityEvent.PowerEthernetConditionsUnmet);log.Write(ActivityEvent.PowerEthernetSkipped);CompleteStartup(LoginResult.Of(LoginState.Cancelled,"未接通电源或网线未连接，未进行网络探测。"));return;}
+            log.Write(ActivityEvent.PowerEthernetAttemptStarted);
+            var result=await AttemptPowerEthernetAsync(loaded,true,lifetime.Token);
+            if(closing)return;
+            log.Result(result.State);
+            if(result.State==LoginState.Online) {PortalGuard.TrySignal(log);log.PowerEthernetOnline();}
+            else if(result.State==LoginState.InvalidCredentials||result.State==LoginState.Rejected) {log.Write(ActivityEvent.PowerEthernetHalted);if(automatic&&!manuallyRevealed&&loaded.WindowMode==StartupWindowMode.OnLoginFailure)Reveal();}
+            SetStatus(result.Message+(result.Hotspot==null?"":"\n"+result.Hotspot.Message),result.State!=LoginState.Online);
+            log.Write(ActivityEvent.PowerEthernetCheckFinished);
+            CompleteStartup(result);
+        }
+        private async Task<LoginResult> AttemptPowerEthernetAsync(LoginSettings settings,bool startup,CancellationToken token) {
+            bool power=false,ethernet=false;
+            int stable=0,step=100;
+            while(!closing&&!token.IsCancellationRequested) {
+                try {power=connectionState.IsPowerConnected();ethernet=connectionState.IsWiredEthernetConnected();} catch(Exception) { }
+                if(!(power&&ethernet)) {log.PowerEthernet(power,ethernet);log.Write(ActivityEvent.PowerEthernetConditionsUnmet);return LoginResult.Of(LoginState.Cancelled,"连接条件不满足，已停止自动检测。");}
+                if(stable>=startupDelay.RequiredStabilityMilliseconds)break;
+                int remaining=startupDelay.RequiredStabilityMilliseconds-stable;
+                int waitMs=Math.Max(1,Math.Min(step,remaining));
+                try {await Task.Delay(waitMs,token).ConfigureAwait(true);} catch(OperationCanceledException) {return LoginResult.Of(LoginState.Cancelled,"自动检测已取消。");}
+                stable+=waitMs;
+            }
+            if(closing||token.IsCancellationRequested)return LoginResult.Of(LoginState.Cancelled,"自动检测已取消。");
+            try {return await coordinator.RunAsync(settings,startup,null,token).ConfigureAwait(true);}
+            catch(OperationCanceledException) {return LoginResult.Of(LoginState.Cancelled,"自动检测已取消。");}
+            catch(Exception ex) {log.Failure(ActivityEvent.PowerEthernetWatchTickFailed,ex);return LoginResult.Of(LoginState.TemporaryFailure,"登录未完成。");}
         }
         private void NormalizeAccountQuietly() { try { var c=carrier.SelectedIndex<0?Carrier.Campus:(Carrier)carrier.SelectedIndex;string text=student.Text;student.Text=AccountRules.Normalize(text,ref c);if(text.Contains("@"))carrier.SelectedIndex=(int)c; } catch(ArgumentException) { } }
         private LoginSettings ReadInputs() {
@@ -114,28 +154,44 @@ namespace CampusLogin {
             var s=ReadInputs();store.Save(s);
             try {registration.SetEnabled(s.AutoStart,Application.ExecutablePath);autoStart.Checked=registration.IsEnabled(Application.ExecutablePath);if(autoStart.Checked!=s.AutoStart)throw new InvalidOperationException();}
             catch(Exception ex) { if(ex is UnauthorizedAccessException||ex is IOException||ex is SecurityException||ex is InvalidOperationException) {try{autoStart.Checked=registration.IsEnabled(Application.ExecutablePath);}catch{autoStart.Checked=false;}throw new ConfigurationException("账号设置已保存，但自启设置未能更新。请检查 Windows 启动应用设置。");}throw; }
+            if(powerEthernetTasks.NeedsInstall(s.AutoConnectOnPowerAndEthernet,Application.ExecutablePath)) {
+                string error;
+                bool changed=s.AutoConnectOnPowerAndEthernet?powerEthernetTasks.Install(Application.ExecutablePath,out error):powerEthernetTasks.Uninstall(out error);
+                if(!changed) {
+                    s.AutoConnectOnPowerAndEthernet=false;store.Save(s);loaded=s;
+                    log.Failure(ActivityEvent.PowerEthernetTaskInstallFailed,new InvalidOperationException(error));
+                    throw new ConfigurationException("账号设置已保存，但创建事件触发任务失败，电源/网线自动登录未启用。请稍后重试。");
+                }
+                log.Write(s.AutoConnectOnPowerAndEthernet?ActivityEvent.PowerEthernetTaskInstalled:ActivityEvent.PowerEthernetTaskRemoved);
+            }
             bool wanted=suppressBrowser.Checked;
             if(portalGuard.NeedsInstall(wanted,Application.ExecutablePath)) {
                 bool changed=wanted?PortalGuardLauncher.Install(Application.ExecutablePath,log):PortalGuardLauncher.Uninstall(Application.ExecutablePath,log);
                 if(!changed) {suppressBrowser.Checked=portalGuard.IsInstalled;throw new ConfigurationException(wanted?"账号设置已保存，但创建系统计划任务失败（可能需要管理员权限，或任务计划程序拒绝），未启用。详见 %ProgramData%\\CampusLogin\\logs\\portal-guard-error.txt。":"账号设置已保存，但未能取消屏蔽浏览器登录页，请稍后重试。");}
                 if(wanted)portalGuard.Mark(Application.ExecutablePath);else portalGuard.Clear();
             }
-            loaded=s;return s;
+            loaded=s;
+            EnsurePowerEthernetTaskInstalled(s.AutoConnectOnPowerAndEthernet);
+            return s;
+        }
+        private void EnsurePowerEthernetTaskInstalled(bool enabled) {
+            if(!enabled)return;
+            if(!powerEthernetTasks.NeedsInstall(true,Application.ExecutablePath))return;
+            string error;
+            if(powerEthernetTasks.Install(Application.ExecutablePath,out error))log.Write(ActivityEvent.PowerEthernetTaskInstalled);
+            else {log.Failure(ActivityEvent.PowerEthernetTaskInstallFailed,new InvalidOperationException(error));taskPresenter.Show("电源/网线自动登录未能启用（事件触发任务创建失败）。可稍后保存设置重试。");}
         }
         public async Task RunLoginAsync(bool startup){
             if(busy||closing)return;
-            if(startup&&loaded!=null&&loaded.AutoConnectOnPowerAndEthernet) {StartAutoMonitor();return;}
             busy=true;int currentOperation=++operationId;SetBusy(true);
             log.Write(startup?ActivityEvent.AutomaticLoginStarted:ActivityEvent.ManualLoginStarted);
             try {
                 var s=startup?loaded:SaveSettings();
                 if(s==null) {CompleteStartup(LoginResult.Of(LoginState.Rejected,"没有可用的登录设置，请手动打开软件保存。"));return;}
-                if(!startup)SyncAutoMonitor(s);
                 var progress=new Progress<string>(message=>{if(busy&&operationId==currentOperation&&!closing&&!IsDisposed)SetStatus(message,false);});
                 var result=await coordinator.RunAsync(s,startup,progress,lifetime.Token);
                 log.Result(result.State);
                 if(result.State==LoginState.Online) {
-                    autoConnectPolicy.MarkOnline();
                     bool signalled=PortalGuard.TrySignal(log);
                     if(!signalled&&!startup)TryRestoreLeftoverGuard();
                 }
@@ -148,95 +204,6 @@ namespace CampusLogin {
         }
         private static readonly Stopwatch AutoClock=Stopwatch.StartNew();
         private static long ClockNow(){return AutoClock.ElapsedMilliseconds;}
-        private long AutoNow(){return autoClock();}
-        private bool ReadPower(){try{return connectionState.IsPowerConnected();}catch(Exception){return false;}}
-        private bool ReadEthernet(){try{return connectionState.IsWiredEthernetConnected();}catch(Exception){return false;}}
-        private void LogAutoCondition(bool power,bool ethernet){
-            int condition=(power?1:0)|(ethernet?2:0);
-            if(condition!=lastAutoCondition) {
-                lastAutoCondition=condition;
-                log.PowerEthernet(power,ethernet);
-                log.Write(ActivityEvent.PowerEthernetConditionChanged);
-            }
-        }
-        private void AutoConnectTick(){
-            if(closing||!autoConnectWatching)return;
-            long now=AutoNow();
-            if(lastAutoTick!=0&&now>=lastAutoTick&&now-lastAutoTick<800)return;
-            lastAutoTick=now;
-            EvaluateAutoConnect(now);
-        }
-        internal PowerEthernetDecision EvaluateAutoConnect(long now){
-            if(closing||!autoConnectWatching||loaded==null||!loaded.AutoConnectOnPowerAndEthernet)return PowerEthernetDecision.None;
-            bool power=ReadPower(),ethernet=ReadEthernet();
-            LogAutoCondition(power,ethernet);
-            if(autoConnectRunning) {
-                if(!(power&&ethernet)) {
-                    autoConnectPolicy.Update(false,false,now,false);
-                    CancelAutoConnectAttempt();
-                }
-                return PowerEthernetDecision.None;
-            }
-            var decision=autoConnectPolicy.Update(power,ethernet,now,!busy);
-            if(decision==PowerEthernetDecision.Attempt){var unused=RunAutoConnectAttemptAsync();}
-            return decision;
-        }
-        internal void StartAutoMonitor(){
-            if(closing||loaded==null||!loaded.AutoConnectOnPowerAndEthernet)return;
-            if(autoConnectWatching)return;
-            autoConnectWatching=true;
-            autoConnectPolicy.Reset();
-            lastAutoCondition=-1;
-            log.Write(ActivityEvent.PowerEthernetWatcherStarted);
-            if(autoConnectTimer!=null&&!autoConnectTimer.Enabled)autoConnectTimer.Start();
-        }
-        private void StopAutoMonitor(){
-            if(autoConnectTimer!=null)autoConnectTimer.Stop();
-            CancelAutoConnectAttempt();
-            if(autoConnectWatching){autoConnectWatching=false;log.Write(ActivityEvent.PowerEthernetWatcherStopped);}
-            autoConnectPolicy.Reset();
-        }
-        private void SyncAutoMonitor(LoginSettings settings){
-            if(settings!=null&&settings.AutoConnectOnPowerAndEthernet)StartAutoMonitor();else StopAutoMonitor();
-        }
-        private void CancelAutoConnectAttempt(){
-            var attempt=autoConnectAttempt;
-            if(attempt!=null){try{attempt.Cancel();}catch(ObjectDisposedException){}}
-        }
-        internal async Task RunAutoConnectAttemptAsync(){
-            if(busy||closing||autoConnectRunning||loaded==null||!loaded.AutoConnectOnPowerAndEthernet)return;
-            autoConnectRunning=true;
-            int generation=autoConnectPolicy.Generation;
-            var attempt=new CancellationTokenSource();autoConnectAttempt=attempt;
-            log.Write(ActivityEvent.PowerEthernetAttemptStarted);
-            busy=true;int currentOperation=++operationId;SetBusy(true);
-            LoginResult result=null;
-            try {
-                LoginSettings settings=loaded;
-                var progress=new Progress<string>(message=>{if(busy&&operationId==currentOperation&&!closing&&!IsDisposed)SetStatus(message,false);});
-                result=await coordinator.RunAsync(settings,true,progress,attempt.Token);
-                log.Result(result.State);
-                if(closing)return;
-                SetStatus(result.Message+(result.Hotspot==null?"":"\n"+result.Hotspot.Message),result.State!=LoginState.Online);
-            } catch(OperationCanceledException) {if(!closing){result=LoginResult.Of(LoginState.Cancelled,"自动检测已取消。");if(!IsDisposed)SetStatus(result.Message,false);}}
-            catch(Exception ex) {log.Failure(ActivityEvent.PowerEthernetWatchTickFailed,ex);result=LoginResult.Of(LoginState.TemporaryFailure,"登录未完成。");if(!closing&&!IsDisposed)SetStatus(result.Message,true);}
-            finally {
-                if(result!=null) {
-                    int delay=autoConnectPolicy.CompleteAttempt(result,AutoNow(),generation);
-                    if(generation==autoConnectPolicy.Generation) {
-                        if(result.State==LoginState.Online) {PortalGuard.TrySignal(log);log.PowerEthernetOnline();}
-                        else if(delay>0)log.PowerEthernetBackoff(delay/1000);
-                        else if(result.State==LoginState.InvalidCredentials||result.State==LoginState.Rejected) {
-                            log.Write(ActivityEvent.PowerEthernetHalted);
-                            if(automatic&&!manuallyRevealed&&loaded!=null&&loaded.WindowMode==StartupWindowMode.OnLoginFailure&&!closing)Reveal();
-                        }
-                    }
-                } else autoConnectPolicy.CancelAttempt(generation);
-                if(autoConnectAttempt==attempt)autoConnectAttempt=null;
-                attempt.Dispose();
-                autoConnectRunning=false;busy=false;if(!closing&&!IsDisposed)SetBusy(false);
-            }
-        }
         private void SetBusy(bool value){inputs.Enabled=!value;login.Enabled=!value;save.Enabled=!value;login.Text=value?"连接中…":"保存并登录";UseWaitCursor=value;}
         private void TryRestoreLeftoverGuard() {
             try {
@@ -249,17 +216,21 @@ namespace CampusLogin {
         private void SetStatus(string message,bool error){status.Text=message;status.ForeColor=error?Color.FromArgb(163,65,51):Color.FromArgb(49,94,126);}
         private void ShowFailure(Exception ex){SetStatus(ex is ArgumentException||ex is ConfigurationException?ex.Message:"操作未完成，请检查软件目录与 Windows 用户权限后重试。",true);}
         public void Reveal(){if(closing)return;manuallyRevealed=true;automatic=false;ShowInTaskbar=true;Show();ShowWindow(Handle,9);if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;Activate();log.Write(ActivityEvent.WindowRevealed);}
-        public bool AutoMonitorActive{get{return !closing&&autoConnectWatching;}}
+        public bool PowerEthernetAutoLoginActive{get{return loaded!=null&&loaded.AutoConnectOnPowerAndEthernet&&powerEthernetTasks.IsInstalled;}}
         public bool SuppressStartupDialogs {get{return automatic&&!manuallyRevealed&&(loaded==null||loaded.WindowMode==StartupWindowMode.Silent);}}
         private void CompleteStartup(LoginResult result){
             var mode=loaded==null?StartupWindowMode.Silent:loaded.WindowMode;
-            if(loaded!=null&&loaded.AutoConnectOnPowerAndEthernet) {
-                if(automatic&&!manuallyRevealed&&mode==StartupWindowMode.OnLoginFailure&&result.State!=LoginState.Online&&result.State!=LoginState.Cancelled)Reveal();
-                return;
-            }
             if(ShouldExitAfterStartup(result,manuallyRevealed,mode)){log.Write(ActivityEvent.AutomaticExit);Close();}else Reveal();
         }
         public static bool ShouldExitAfterStartup(LoginResult result,bool manuallyRevealed,StartupWindowMode mode=StartupWindowMode.OnLoginFailure){return !manuallyRevealed&&(mode==StartupWindowMode.Silent||(mode==StartupWindowMode.OnLoginFailure&&result.State==LoginState.Online));}
-        protected override void Dispose(bool disposing){if(disposing&&!resourcesDisposed){resourcesDisposed=true;closing=true;lifetime.Cancel();CancelAutoConnectAttempt();if(autoConnectTimer!=null)autoConnectTimer.Dispose();lifetime.Dispose();}base.Dispose(disposing);}
+        protected override void Dispose(bool disposing){if(disposing&&!resourcesDisposed){resourcesDisposed=true;closing=true;lifetime.Cancel();lifetime.Dispose();}base.Dispose(disposing);}
+    }
+    public sealed class PowerEthernetStartupDelay {
+        public int RequiredStabilityMilliseconds {get;private set;}
+        public PowerEthernetStartupDelay(int requiredStabilityMilliseconds){RequiredStabilityMilliseconds=Math.Max(0,requiredStabilityMilliseconds);}
+    }
+    public interface IPowerEthernetTaskPresenter { void Show(string message); }
+    public sealed class MessageBoxPowerEthernetTaskPresenter:IPowerEthernetTaskPresenter {
+        public void Show(string message){MessageBox.Show(message,"校园网登录 · CampusLogin",MessageBoxButtons.OK,MessageBoxIcon.Information);}
     }
 }

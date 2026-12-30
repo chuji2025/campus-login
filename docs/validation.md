@@ -1,5 +1,12 @@
 # 验证记录
 
+## 1.0.8 事件触发一次性自动登录（2026-12-30）
+
+- 实现：取消 1.0.7 的后台驻留定时器，新增 `PowerEthernetTasks`（用户级计划任务 `CampusLogin-PowerEthernet-Auto`，事件触发器 `Kernel-Power` 105 与 `NetworkProfile` 10000，XML 注册并关闭电池限制）与 `--power-ethernet-check` 一次性入口；`PowerEthernetOneShot` 先确认电源+物理有线网卡、稳定 5 秒后才调用登录流程，条件不满足直接退出不探测；成功后记录 `Online` 状态，凭据错误记录停止状态，临时失败返回 2 由计划任务重试。`MainForm` 移除定时器/退避/驻留逻辑，保存设置时自动安装或卸载事件任务。配置字段 `AutoConnectOnPowerAndEthernet` 旧配置缺省为 true。
+- 测试：`power-ethernet` 组 14 项通过；完整 `./build.ps1 -TestGroup all`：115 项 C# 全部通过，8 项 PowerShell 热点函数测试通过。
+- 未验证：真实宿舍断电/恢复电源与网线插拔下 Windows 计划任务的实际触发；真实校园网认证；新版本尚未替换桌面安装并重启验证。
+- 实机补充（2026-12-30 晚）：桌面 `C:\Users\zxy\Desktop\校园网登录工具-v1.0.8\CampusLogin.exe` 已与 `release-1.0.8` 哈希一致；`HKCU Run\CampusLogin` 已指向该目录 `--startup`；以中等完整性进程调用 `WindowsPowerEthernetTaskService.Install` 实机成功，任务 `CampusLogin-PowerEthernet-Auto` 存在（State=Ready，Action=`--power-ethernet-check`，两个事件触发器正确，`DisallowStartIfOnBatteries=False`、`StopIfGoingOnBatteries=False`、`MultipleInstances=IgnoreNew`）；手动运行 `--power-ethernet-check` 在电源+网线满足时经 5 秒稳定后 `ProbeOnline`/`Result=Online`/`PowerEthernetOnline`。低完整性沙箱内 schtasks 报“系统找不到指定的路径”属沙箱限制，非程序问题。仍未验证真实断电/插拔触发。
+
 ## 1.0.7 电源+网线条件自动登录（2026-12-30）
 
 - 实现：`PowerEthernetPolicy` 稳定计时 5 秒、失败退避 30/60/120 秒、成功后 `Online` 直到条件掉线、取消进行中检测；`WindowsConnectionStateSource` 用 `GetSystemPowerStatus` 和 `GetIfEntry2` 仅接受物理有线网卡（实测过滤掉 Wi-Fi、VMnet、Npcap Loopback、TAP、蓝牙、OrayBoxVPN）。`MainForm` 增加后台监听、条件变化日志、驻留隐藏与界面勾选项；配置字段 `AutoConnectOnPowerAndEthernet` 旧配置缺省为 true。

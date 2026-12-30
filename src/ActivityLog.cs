@@ -16,7 +16,9 @@ namespace CampusLogin {
         PortalGuardTasksRemoved, PortalGuardInstallFailed, PortalGuardUninstallFailed, PortalGuardFallbackRestore,
         PowerEthernetWatcherStarted, PowerEthernetWatcherStopped, PowerEthernetWatchTickFailed,
         PowerEthernetAttemptStarted, PowerEthernetBackoff, PowerEthernetHalted, PowerEthernetPollSkipped,
-        PowerEthernetConditionChanged
+        PowerEthernetConditionChanged, PowerEthernetSkipped, PowerEthernetConditionsUnmet,
+        PowerEthernetCheckFinished, PowerEthernetTaskInstalled, PowerEthernetTaskRemoved,
+        PowerEthernetTaskInstallFailed, PowerEthernetTaskUninstallFailed
     }
     public sealed class ActivityLog {
         public static readonly ActivityLog Disabled = new ActivityLog(null, false);
@@ -31,6 +33,7 @@ namespace CampusLogin {
         public void PowerEthernet(bool onPower,bool ethernetUp) { Append("PowerEthernetState Power="+(onPower?"Connected":"Disconnected")+" Ethernet="+(ethernetUp?"Connected":"Disconnected")); }
         public void PowerEthernetBackoff(int seconds) { Append("PowerEthernetBackoffSeconds="+seconds.ToString(CultureInfo.InvariantCulture)); }
         public void PowerEthernetOnline() { Append("PowerEthernetOnline"); }
+        public void PowerEthernetTrigger(string trigger) { Append("PowerEthernetTrigger="+(trigger??"unknown")); }
         public void Failure(ActivityEvent stage, Exception exception) { Append(stage+" ErrorType="+(exception==null?"Unknown":exception.GetType().Name)); }
         public void Hotspot(HotspotReason reason,int? hresult=null) { Append("HotspotReason="+reason+(hresult.HasValue?" HResult=0x"+hresult.Value.ToString("X8",CultureInfo.InvariantCulture):"")); }
         private void Append(string entry) {
@@ -45,7 +48,7 @@ namespace CampusLogin {
                     if(File.Exists(previous))File.Delete(previous);
                     File.Move(path,previous);
                 }
-                string line=DateTimeOffset.Now.ToString("o",CultureInfo.InvariantCulture)+" Build=1.0.7.0 Session="+session+" "+entry+Environment.NewLine;
+                string line=DateTimeOffset.Now.ToString("o",CultureInfo.InvariantCulture)+" Build=1.0.8.0 Session="+session+" "+entry+Environment.NewLine;
                 File.AppendAllText(path,line,new UTF8Encoding(false));
             } } catch(Exception) { }
         }
