@@ -11,6 +11,7 @@ namespace CampusLogin {
         public bool AutoStart; public bool EnableHotspot;
         public StartupWindowMode WindowMode;
         public int StartupHotspotDelaySeconds=30;
+        public bool AutoConnectOnPowerAndEthernet;
     }
     public sealed class LoginResult {
         public LoginState State; public string Message; public HotspotResult Hotspot;

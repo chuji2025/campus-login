@@ -22,6 +22,7 @@ namespace CampusLogin {
             public string EncryptedPassword {get;set;} public bool AutoStart {get;set;} public bool EnableHotspot {get;set;}
             public int WindowMode {get;set;}
             public int? StartupHotspotDelaySeconds {get;set;}
+            public bool? AutoConnectOnPowerAndEthernet {get;set;}
         }
         public LoginSettings Load(){
             string file=Path.Combine(directory,"config.json"); if(!File.Exists(file)) return null;
@@ -31,7 +32,7 @@ namespace CampusLogin {
                 if(stored==null||stored.SchemaVersion!=1||!Enum.IsDefined(typeof(Carrier),stored.Carrier)||!Enum.IsDefined(typeof(StartupWindowMode),stored.WindowMode)) throw new FormatException();
                 var clear=protector.Unprotect(Convert.FromBase64String(stored.EncryptedPassword));
                 try {
-                    var s=new LoginSettings{StudentId=stored.StudentId,Carrier=(Carrier)stored.Carrier,Password=Encoding.UTF8.GetString(clear),AutoStart=stored.AutoStart,EnableHotspot=stored.EnableHotspot,WindowMode=(StartupWindowMode)stored.WindowMode,StartupHotspotDelaySeconds=stored.StartupHotspotDelaySeconds??30};
+                    var s=new LoginSettings{StudentId=stored.StudentId,Carrier=(Carrier)stored.Carrier,Password=Encoding.UTF8.GetString(clear),AutoStart=stored.AutoStart,EnableHotspot=stored.EnableHotspot,WindowMode=(StartupWindowMode)stored.WindowMode,StartupHotspotDelaySeconds=stored.StartupHotspotDelaySeconds??30,AutoConnectOnPowerAndEthernet=stored.AutoConnectOnPowerAndEthernet??true};
                     AccountRules.Validate(s); return s;
                 } finally { Array.Clear(clear,0,clear.Length); }
             } catch(Exception ex) {
@@ -46,7 +47,7 @@ namespace CampusLogin {
             try { cipher=Convert.ToBase64String(protector.Protect(clear)); }
             catch(CryptographicException) { throw new ConfigurationException("Windows 无法加密密码，请在正常登录的 Windows 用户桌面中运行软件。未保存明文密码。"); }
             finally { Array.Clear(clear,0,clear.Length); }
-            var stored=new StoredSettings{SchemaVersion=1,StudentId=settings.StudentId,Carrier=(int)settings.Carrier,EncryptedPassword=cipher,AutoStart=settings.AutoStart,EnableHotspot=settings.EnableHotspot,WindowMode=(int)settings.WindowMode,StartupHotspotDelaySeconds=settings.StartupHotspotDelaySeconds};
+            var stored=new StoredSettings{SchemaVersion=1,StudentId=settings.StudentId,Carrier=(int)settings.Carrier,EncryptedPassword=cipher,AutoStart=settings.AutoStart,EnableHotspot=settings.EnableHotspot,WindowMode=(int)settings.WindowMode,StartupHotspotDelaySeconds=settings.StartupHotspotDelaySeconds,AutoConnectOnPowerAndEthernet=settings.AutoConnectOnPowerAndEthernet};
             System.IO.Directory.CreateDirectory(directory);
             string target=Path.Combine(directory,"config.json"), temp=Path.Combine(directory,Guid.NewGuid().ToString("N")+".tmp");
             try {

@@ -26,7 +26,7 @@ namespace CampusLogin {
                     if(!instance.IsPrimary){if(!startup){instance.Signal();log.Write(ActivityEvent.ExistingInstanceSignalled);}else log.Write(ActivityEvent.DuplicateStartupIgnored);return;}
                     log.Write(ActivityEvent.PrimaryInstance);
                     var profile=CampusProfile.Default;
-                    using(var form=new MainForm(new ConfigurationStore(ConfigurationStore.DefaultDirectory),new StartupRegistration(new RegistryStartupValueStore()),new LoginCoordinator(profile,new NetworkEnvironment(profile),new NetworkTransport(),new NetworkTransport.RealWaiter(),new HotspotService(new PowerShellHotspotRunner(),log),log),startup,log)) {
+                    using(var form=new MainForm(new ConfigurationStore(ConfigurationStore.DefaultDirectory),new StartupRegistration(new RegistryStartupValueStore()),new LoginCoordinator(profile,new NetworkEnvironment(profile),new NetworkTransport(),new NetworkTransport.RealWaiter(),new HotspotService(new PowerShellHotspotRunner(),log),log),startup,log,new WindowsConnectionStateSource())) {
                         activeForm=form;
                         IntPtr window=form.Handle;
                         var registration=ThreadPool.RegisterWaitForSingleObject(instance.Activation,(s,t)=>{

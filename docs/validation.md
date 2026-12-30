@@ -1,5 +1,12 @@
 # 验证记录
 
+## 1.0.7 电源+网线条件自动登录（2026-12-30）
+
+- 实现：`PowerEthernetPolicy` 稳定计时 5 秒、失败退避 30/60/120 秒、成功后 `Online` 直到条件掉线、取消进行中检测；`WindowsConnectionStateSource` 用 `GetSystemPowerStatus` 和 `GetIfEntry2` 仅接受物理有线网卡（实测过滤掉 Wi-Fi、VMnet、Npcap Loopback、TAP、蓝牙、OrayBoxVPN）。`MainForm` 增加后台监听、条件变化日志、驻留隐藏与界面勾选项；配置字段 `AutoConnectOnPowerAndEthernet` 旧配置缺省为 true。
+- 测试：`power-ethernet` 组 11 项全部通过；完整 `./build.ps1 -TestGroup all`：112 项 C# 全部通过，8 项 PowerShell 热点函数测试通过；`platform` 组 1 项通过（真实用户 DPAPI 需交互桌面另行验证）。测试时 `%TEMP%`/`%TMP%` 指向 `artifacts\tmp`。
+- 实机只读探测：当前为接通电源状态，`以太网` Realtek PCIe GbE 为 Up/Connected，`WindowsConnectionStateSource` 返回 Power=True、Ethernet=True。
+- 未验证：真实断电转电池、网线插拔下的长时间驻留与自动重连；真实校园网认证；新版本尚未替换桌面安装并重启验证。
+
 ## 1.0.6.1 计划任务 XML 修正（2026-12-17）
 
 实机错误 `任务 XML 包含格式不正确或超出范围的值。(1,412):LogonType:ServiceAccount`（见 `%ProgramData%\CampusLogin\logs\portal-guard-error.txt`）。按微软 Task Scheduler Schema 移除非法 `<LogonType>` 元素后：`portal-guard` 组 9 项全部通过；完整测试 `./build.ps1 -TestGroup all`：101 项中 100 项通过，1 项因当前会话 `SingleInstance` 命名事件访问被拒（环境限制）。用户于 2026-12-17 19:40 在桌面运行 1.0.6.1 保存设置成功，`%ProgramData%\CampusLogin\logs\portal-guard.log` 记录 `2026-12-17T19:40:54.4564822+08:00 Build=1.0.6.1 Session=7f5b6f2a ProcessStarted` / `PortalGuardTasksInstalled`，确认两个 SYSTEM 计划任务已创建。真实重启后的开机屏蔽与恢复仍待下次开机验证。
